@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mappa Condivisa</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --danger: #dc2626;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; width: 100%;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text); overflow: hidden; background: #e2e8f0;
+    }
+    #app { position: relative; height: 100dvh; width: 100vw; }
+    #map { height: 100%; width: 100%; z-index: 1; }
+
+    /* Top Bar */
+    .topbar {
+      position: absolute; top: 10px; left: 10px; right: 10px; z-index: 1000;
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.95); backdrop-filter: blur(8px);
+      padding: 8px 10px; border-radius: var(--radius);
+      box-shadow: 0 4px 16px rgba(15,23,42,0.14);
+    }
+    .map-title-btn {
+      flex: 1; min-width: 0; text-align: left; background: none; border: none;
+      font-size: 16px; font-weight: 700; color: var(--text);
+      padding: 4px 6px; border-radius: 8px; cursor: pointer;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .map-title-btn:active { background: var(--surface); }
+    .icon-btn {
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      border-radius: 10px; padding: 8px 10px; font-size: 14px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      flex-shrink: 0;
+    }
+    .icon-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .icon-btn:active { transform: scale(0.97); }
+
+    /* Search Bar */
+    .search-box {
+      position: absolute; top: 68px; left: 10px; right: 10px; z-index: 1000;
+      background: #fff; border-radius: var(--radius); padding: 8px;
+      box-shadow: 0 6px 20px rgba(15,23,42,0.16); display: none;
+    }
+    .search-box.open { display: block; }
+    .search-row { display: flex; gap: 6px; }
+    .search-row input {
+      flex: 1; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 15px; outline: none;
+    }
+    .search-results { max-height: 180px; overflow-y: auto; margin-top: 6px; }
+    .search-item {
+      padding: 10px; border-bottom: 1px solid var(--border);
+      font-size: 13px; cursor: pointer;
+    }
+    .search-item:last-child { border-bottom: none; }
+
+    /* Mode Banner */
+    .mode-banner {
+      position: absolute; top: 68px; left: 10px; right: 10px; z-index: 999;
+      background: #0f172a; color: #fff; border-radius: var(--radius);
+      padding: 10px 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+      display: none; flex-direction: column; gap: 8px;
+    }
+    .mode-banner.open { display: flex; }
+    .mode-banner-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 600; }
+    .mode-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .mini-btn {
+      border: none; border-radius: 8px; padding: 7px 11px; font-size: 13px;
+      font-weight: 600; cursor: pointer; background: rgba(255,255,255,0.16); color: #fff;
+    }
+    .mini-btn.save { background: #16a34a; }
+    .mini-btn.cancel { background: #dc2626; }
+    .mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Bottom Dock */
+    .dock {
+      position: absolute; bottom: 16px; left: 10px; right: 10px; z-index: 1000;
+      display: flex; justify-content: center; gap: 8px; pointer-events: none;
+    }
+    .dock-btn {
+      pointer-events: auto; border: none; border-radius: 999px;
+      padding: 12px 15px; font-size: 14px; font-weight: 700;
+      box-shadow: 0 4px 14px rgba(15,23,42,0.22); cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #fff; color: var(--text);
+    }
+    .dock-btn.active-pin { background: #e11d48; color: #fff; }
+    .dock-btn.active-zone { background: #2563eb; color: #fff; }
+    .dock-btn:active { transform: scale(0.96); }
+
+    /* Custom Marker */
+    .custom-pin { background: transparent; border: none; }
+    .pin-wrap {
+      display: flex; flex-direction: column; align-items: center;
+      filter: drop-shadow(0 3px 5px rgba(0,0,0,0.35));
+    }
+    .pin-circle {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--pin-color, #e11d48); border: 2.5px solid #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 17px;
+    }
+    .pin-tip {
+      width: 0; height: 0; margin-top: -3px;
+      border-left: 7px solid transparent; border-right: 7px solid transparent;
+      border-top: 10px solid var(--pin-color, #e11d48);
+    }
+
+    /* Modals / Bottom Sheets */
+    .backdrop {
+      position: fixed; inset: 0; z-index: 2000;
+      background: rgba(15,23,42,0.5); display: none;
+      align-items: flex-end; justify-content: center;
+    }
+    .backdrop.open { display: flex; }
+    .sheet {
+      background: #fff; width: 100%; max-width: 560px; max-height: 88dvh;
+      border-radius: 20px 20px 0 0; padding: 16px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 -8px 30px rgba(0,0,0,0.2);
+    }
+    @media (min-width: 640px) {
+      .backdrop { align-items: center; padding: 16px; }
+      .sheet { border-radius: 20px; max-height: 85vh; }
+    }
+    .sheet-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .sheet-title { font-size: 18px; font-weight: 800; margin: 0; }
+    .close-x {
+      border: none; background: var(--surface); border-radius: 50%;
+      width: 34px; height: 34px; font-size: 18px; cursor: pointer;
+    }
+
+    label.field-label {
+      display: block; font-size: 12px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px;
+    }
+    input[type="text"], textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 15px; font-family: inherit; outline: none;
+    }
+    input[type="text"]:focus, textarea:focus { border-color: var(--primary); }
+    textarea { min-height: 76px; resize: vertical; }
+
+    /* Pickers */
+    .picker-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .color-dot {
+      width: 32px; height: 32px; border-radius: 50%; border: 3px solid transparent;
+      cursor: pointer; transition: transform 0.1s;
+    }
+    .color-dot.selected { border-color: #0f172a; transform: scale(1.12); box-shadow: 0 0 0 2px #fff inset; }
+    .icon-chip {
+      border: 1.5px solid var(--border); background: var(--surface);
+      border-radius: 10px; padding: 7px 10px; font-size: 18px; cursor: pointer;
+    }
+    .icon-chip.selected { border-color: var(--primary); background: #eff6ff; }
+
+    /* Checklist */
+    .check-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+    .check-item {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface); padding: 8px 10px; border-radius: 10px;
+    }
+    .check-item input[type="checkbox"] { width: 19px; height: 19px; accent-color: var(--primary); flex-shrink: 0; }
+    .check-item span { flex: 1; font-size: 14px; word-break: break-word; }
+    .check-item.done span { text-decoration: line-through; color: var(--muted); }
+    .check-del {
+      border: none; background: none; color: var(--muted); font-size: 18px;
+      cursor: pointer; padding: 2px 6px;
+    }
+    .add-row { display: flex; gap: 6px; }
+
+    /* Photos */
+    .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .photo-card {
+      position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden;
+      background: var(--surface); border: 1px solid var(--border);
+    }
+    .photo-card img { width: 100%; height: 100%; object-fit: cover; cursor: pointer; display: block; }
+    .photo-del {
+      position: absolute; top: 4px; right: 4px; width: 24px; height: 24px;
+      border-radius: 50%; border: none; background: rgba(15,23,42,0.75);
+      color: #fff; font-size: 14px; cursor: pointer;
+    }
+    .upload-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 14px; border-radius: 10px; border: 1.5px dashed var(--primary);
+      background: #eff6ff; color: var(--primary); font-weight: 700; font-size: 14px;
+      cursor: pointer; width: 100%;
+    }
+
+    .sheet-footer {
+      display: flex; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border);
+    }
+    .btn {
+      flex: 1; padding: 12px; border-radius: 12px; border: none;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .btn-save { background: var(--primary); color: #fff; }
+    .btn-danger { background: #fee2e2; color: var(--danger); flex: 0 0 auto; padding: 12px 16px; }
+    .btn:disabled { opacity: 0.55; }
+
+    /* Toast & Lightbox */
+    .toast {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+      z-index: 3000; background: #0f172a; color: #fff; padding: 9px 16px;
+      border-radius: 999px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25); display: none; white-space: nowrap;
+    }
+    .toast.show { display: block; }
+    .lightbox {
+      position: fixed; inset: 0; z-index: 3500; background: rgba(0,0,0,0.92);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 90dvh; border-radius: 10px; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="map-title-btn" id="mapTitleBtn" title="Tocca per rinominare">🗺️ Caricamento...</button>
+    <button class="icon-btn" id="searchToggleBtn" title="Cerca luogo">🔍</button>
+    <button class="icon-btn" id="refreshBtn" title="Aggiorna">🔄</button>
+    <button class="icon-btn" id="newMapBtn" title="Nuova mappa">✨</button>
+    <button class="icon-btn primary" id="shareBtn">🔗 Condividi</button>
+  </div>
+
+  <div class="search-box" id="searchBox">
+    <div class="search-row">
+      <input type="text" id="searchInput" placeholder="Cerca città, via o luogo..." />
+      <button class="icon-btn primary" id="searchGoBtn">Vai</button>
+      <button class="icon-btn" id="searchCloseBtn">✖</button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+
+  <div class="mode-banner" id="modeBanner">
+    <div class="mode-banner-top">
+      <span id="modeText">Modalità attiva</span>
+      <button class="mini-btn cancel" id="modeCancelBtn">Annulla</button>
+    </div>
+    <div class="mode-actions" id="zoneDrawControls" style="display:none;">
+      <div class="picker-grid" id="drawColorPicker"></div>
+      <button class="mini-btn" id="undoPointBtn">↩️ Indietro</button>
+      <button class="mini-btn save" id="finishZoneBtn" disabled>✔ Salva Zona</button>
+    </div>
+  </div>
+
+  <div id="map"></div>
+
+  <div class="dock">
+    <button class="dock-btn" id="addPinBtn">📍 Segnaposto</button>
+    <button class="dock-btn" id="drawZoneBtn">🎨 Disegna Zona</button>
+    <button class="dock-btn" id="gpsBtn" title="La mia posizione">🎯</button>
+  </div>
+</div>
+
+<!-- Marker Modal -->
+<div class="backdrop" id="markerBackdrop">
+  <div class="sheet">
+    <div class="sheet-header">
+      <h2 class="sheet-title" id="markerModalHeading">Segnaposto</h2>
+      <button class="close-x" id="closeMarkerModal">✖</button>
+    </div>
+
+    <div>
+      <label class="field-label">Titolo</label>
+      <input type="text" id="mTitle" placeholder="Es. Punto di ritrovo" />
+    </div>
+
+    <div>
+      <label class="field-label">Icona</label>
+      <div class="picker-grid" id="mIconPicker"></div>
+    </div>
+
+    <div>
+      <label class="field-label">Colore</label>
+      <div class="picker-grid" id="mColorPicker"></div>
+    </div>
+
+    <div>
+      <label class="field-label">Note</label>
+      <textarea id="mNotes" placeholder="Scrivi appunti o dettagli..."></textarea>
+    </div>
+
+    <div>
+      <label class="field-label">Checklist</label>
+      <div class="check-list" id="mChecklist"></div>
+      <div class="add-row">
+        <input type="text" id="newCheckInput" placeholder="Nuova voce da fare..." />
+        <button class="icon-btn primary" id="addCheckBtn" type="button">+ Aggiungi</button>
+      </div>
+    </div>
+
+    <div>
+      <label class="field-label">Foto</label>
+      <label class="upload-btn">
+        📷 Scatta o scegli foto
+        <input type="file" id="photoInput" accept="image/*" multiple hidden />
+      </label>
+      <div class="photo-grid" id="mPhotoGrid"></div>
+    </div>
+
+    <div class="sheet-footer">
+      <button class="btn btn-danger" id="deleteMarkerBtn" style="display:none;">🗑️ Elimina</button>
+      <button class="btn btn-save" id="saveMarkerBtn">Salva Segnaposto</button>
+    </div>
+  </div>
+</div>
+
+<!-- Zone Modal -->
+<div class="backdrop" id="zoneBackdrop">
+  <div class="sheet">
+    <div class="sheet-header">
+      <h2 class="sheet-title" id="zoneModalHeading">Zona colorata</h2>
+      <button class="close-x" id="closeZoneModal">✖</button>
+    </div>
+    <div>
+      <label class="field-label">Nome zona</label>
+      <input type="text" id="zName" placeholder="Es. Area A, Parcheggio, Settore 1..." />
+    </div>
+    <div>
+      <label class="field-label">Colore</label>
+      <div class="picker-grid" id="zColorPicker"></div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-danger" id="deleteZoneBtn" style="display:none;">🗑️ Elimina</button>
+      <button class="btn btn-save" id="saveZoneBtn">Salva Zona</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox"><img id="lightboxImg" src="" alt="Foto" /></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const SUPABASE_URL = 'https://pbvujeeugmnkgtsocllk.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_gcHEYMXm8BYjOhJ14ttJnA_MLsW5gWh';
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const COLORS = [
+    '#e11d48', '#2563eb', '#16a34a', '#ea580c',
+    '#9333ea', '#ca8a04', '#0891b2', '#334155'
+  ];
+  const ICONS = {
+    pin:    { emoji: '📍', label: 'Punto' },
+    star:   { emoji: '⭐', label: 'Stella' },
+    home:   { emoji: '🏠', label: 'Casa' },
+    flag:   { emoji: '🚩', label: 'Tappa' },
+    alert:  { emoji: '⚠️', label: 'Avviso' },
+    info:   { emoji: 'ℹ️', label: 'Info' },
+    camera: { emoji: '📷', label: 'Foto' },
+    check:  { emoji: '✅', label: 'Fatto' }
+  };
+
+  let currentMapId = null;
+  let mapTitle = 'La mia mappa';
+  let markersData = [];
+  let zonesData = [];
+  let mode = 'idle'; // 'idle' | 'marker' | 'zone'
+  let firstFitDone = false;
+
+  // Drawing zone state
+  let drawPoints = [];
+  let drawColor = COLORS[1];
+  let drawPreviewGroup = null;
+
+  // Editing drafts
+  let markerDraft = null;
+  let zoneDraft = null;
+
+  // Init Leaflet map
+  const map = L.map('map', { zoomControl: false }).setView([42.5, 12.5], 6);
+  L.control.zoom({ position: 'topright' }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(map);
+
+  const zonesLayer = L.layerGroup().addTo(map);
+  const markersLayer = L.layerGroup().addTo(map);
+  drawPreviewGroup = L.layerGroup().addTo(map);
+
+  // Helpers
+  const $ = (id) => document.getElementById(id);
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, s => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[s]));
+  }
+  function randomMapId() {
+    const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+    let out = 'm_';
+    for (let i = 0; i < 10; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+
+  function createPinIcon(color, iconKey) {
+    const emoji = (ICONS[iconKey] || ICONS.pin).emoji;
+    return L.divIcon({
+      className: 'custom-pin',
+      html: `<div class="pin-wrap" style="--pin-color:${escapeHtml(color)}">
+               <div class="pin-circle">${emoji}</div>
+               <div class="pin-tip"></div>
+             </div>`,
+      iconSize: [36, 44],
+      iconAnchor: [18, 44]
+    });
+  }
+
+  // Load or init Map ID
+  async function initMapSession(forcedId) {
+    const params = new URLSearchParams(window.location.search);
+    let id = forcedId || params.get('map') || localStorage.getItem('last_map_id');
+    if (!id) id = randomMapId();
+
+    currentMapId = id;
+    localStorage.setItem('last_map_id', id);
+    const newUrl = window.location.pathname + '?map=' + encodeURIComponent(id);
+    window.history.replaceState({}, '', newUrl);
+
+    await ensureMapRow();
+    await loadAllData(true);
+  }
+
+  async function ensureMapRow() {
+    const { data, error } = await db.from('maps').select('*').eq('id', currentMapId).maybeSingle();
+    if (error) { showToast('Errore connessione database'); console.error(error); return; }
+    if (!data) {
+      const { error: insErr } = await db.from('maps').insert({ id: currentMapId, title: 'La mia mappa' });
+      if (insErr) console.error(insErr);
+      mapTitle = 'La mia mappa';
+    } else {
+      mapTitle = data.title || 'La mia mappa';
+    }
+    $('mapTitleBtn').textContent = '🗺️ ' + mapTitle;
+  }
+
+  async function loadAllData(fit = false) {
+    const [{ data: mRow }, { data: ms, error: mErr }, { data: zs, error: zErr }] = await Promise.all([
+      db.from('maps').select('title').eq('id', currentMapId).maybeSingle(),
+      db.from('markers').select('*').eq('map_id', currentMapId).order('created_at', { ascending: true }),
+      db.from('zones').select('*').eq('map_id', currentMapId).order('created_at', { ascending: true })
+    ]);
+    if (mRow && mRow.title) {
+      mapTitle = mRow.title;
+      $('mapTitleBtn').textContent = '🗺️ ' + mapTitle;
+    }
+    if (mErr || zErr) { showToast('Errore nel caricamento'); return; }
+    markersData = ms || [];
+    zonesData = zs || [];
+    renderMapObjects(fit && !firstFitDone);
+    if (fit) firstFitDone = true;
+  }
+
+  function renderMapObjects(fitBounds = false) {
+    zonesLayer.clearLayers();
+    markersLayer.clearLayers();
+    const bounds = L.latLngBounds();
+
+    zonesData.forEach(z => {
+      if (!Array.isArray(z.coordinates) || z.coordinates.length < 3) return;
+      const poly = L.polygon(z.coordinates, {
+        color: z.color || '#2563eb',
+        fillColor: z.color || '#2563eb',
+        fillOpacity: 0.32,
+        weight: 2.5
+      }).addTo(zonesLayer);
+
+      if (z.name) {
+        poly.bindTooltip(escapeHtml(z.name), { sticky: true });
+      }
+      poly.on('click', (e) => {
+        if (mode !== 'idle') return;
+        L.DomEvent.stopPropagation(e);
+        openZoneModal(z);
+      });
+      bounds.extend(poly.getBounds());
+    });
+
+    markersData.forEach(m => {
+      const marker = L.marker([m.lat, m.lng], {
+        icon: createPinIcon(m.color || '#e11d48', m.icon || 'pin')
+      }).addTo(markersLayer);
+
+      if (m.title) {
+        marker.bindTooltip(escapeHtml(m.title), { direction: 'top', offset: [0, -38] });
+      }
+      marker.on('click', (e) => {
+        if (mode !== 'idle') return;
+        L.DomEvent.stopPropagation(e);
+        openMarkerModal(m);
+      });
+      bounds.extend([m.lat, m.lng]);
+    });
+
+    if (fitBounds && bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+    }
+  }
+
+  // Modes
+  function setMode(newMode) {
+    mode = newMode;
+    $('addPinBtn').classList.toggle('active-pin', mode === 'marker');
+    $('drawZoneBtn').classList.toggle('active-zone', mode === 'zone');
+    $('zoneDrawControls').style.display = mode === 'zone' ? 'flex' : 'none';
+
+    if (mode === 'idle') {
+      $('modeBanner').classList.remove('open');
+      drawPoints = [];
+      drawPreviewGroup.clearLayers();
+    } else if (mode === 'marker') {
+      $('modeText').textContent = '📍 Tocca la mappa per mettere il segnaposto';
+      $('modeBanner').classList.add('open');
+    } else if (mode === 'zone') {
+      drawPoints = [];
+      renderDrawColorPicker();
+      updateDrawPreview();
+      $('modeBanner').classList.add('open');
+    }
+  }
+
+  function renderDrawColorPicker() {
+    $('drawColorPicker').innerHTML = COLORS.map(c =>
+      `<div class="color-dot ${c === drawColor ? 'selected' : ''}" style="background:${c};width:26px;height:26px;" data-color="${c}"></div>`
+    ).join('');
+    $('drawColorPicker').querySelectorAll('.color-dot').forEach(el => {
+      el.onclick = () => {
+        drawColor = el.dataset.color;
+        renderDrawColorPicker();
+        updateDrawPreview();
+      };
+    });
+  }
+
+  function updateDrawPreview() {
+    drawPreviewGroup.clearLayers();
+    $('modeText').textContent = `🎨 Tocca per aggiungere vertici (${drawPoints.length} punti)`;
+    $('finishZoneBtn').disabled = drawPoints.length < 3;
+    $('undoPointBtn').disabled = drawPoints.length === 0;
+
+    if (drawPoints.length >= 2) {
+      L.polyline(drawPoints, { color: drawColor, weight: 3, dashArray: '6,6' }).addTo(drawPreviewGroup);
+    }
+    if (drawPoints.length >= 3) {
+      L.polygon(drawPoints, { color: drawColor, fillColor: drawColor, fillOpacity: 0.28, weight: 2 }).addTo(drawPreviewGroup);
+    }
+    drawPoints.forEach(pt => {
+      L.circleMarker(pt, { radius: 6, color: '#fff', weight: 2, fillColor: drawColor, fillOpacity: 1 }).addTo(drawPreviewGroup);
+    });
+  }
+
+  map.on('click', (e) => {
+    if (mode === 'marker') {
+      const latlng = e.latlng;
+      setMode('idle');
+      openMarkerModal({
+        id: null,
+        lat: latlng.lat,
+        lng: latlng.lng,
+        title: '',
+        icon: 'pin',
+        color: COLORS[0],
+        notes: '',
+        checklist: [],
+        photos: []
+      });
+    } else if (mode === 'zone') {
+      drawPoints.push([e.latlng.lat, e.latlng.lng]);
+      updateDrawPreview();
+    }
+  });
+
+  $('addPinBtn').onclick = () => setMode(mode === 'marker' ? 'idle' : 'marker');
+  $('drawZoneBtn').onclick = () => setMode(mode === 'zone' ? 'idle' : 'zone');
+  $('modeCancelBtn').onclick = () => setMode('idle');
+  $('undoPointBtn').onclick = () => { drawPoints.pop(); updateDrawPreview(); };
+  $('finishZoneBtn').onclick = () => {
+    const pts = drawPoints.slice();
+    const col = drawColor;
+    setMode('idle');
+    openZoneModal({ id: null, name: '', color: col, coordinates: pts });
+  };
+
+  // Marker Modal
+  function openMarkerModal(m) {
+    markerDraft = {
+      id: m.id || null,
+      lat: m.lat,
+      lng: m.lng,
+      title: m.title || '',
+      icon: m.icon || 'pin',
+      color: m.color || COLORS[0],
+      notes: m.notes || '',
+      checklist: Array.isArray(m.checklist) ? JSON.parse(JSON.stringify(m.checklist)) : [],
+      photos: Array.isArray(m.photos) ? JSON.parse(JSON.stringify(m.photos)) : []
+    };
+    $('markerModalHeading').textContent = markerDraft.id ? 'Modifica segnaposto' : 'Nuovo segnaposto';
+    $('mTitle').value = markerDraft.title;
+    $('mNotes').value = markerDraft.notes;
+    $('newCheckInput').value = '';
+    $('deleteMarkerBtn').style.display = markerDraft.id ? 'block' : 'none';
+    renderMarkerPickers();
+    renderChecklist();
+    renderPhotos();
+    $('markerBackdrop').classList.add('open');
+  }
+
+  function renderMarkerPickers() {
+    $('mIconPicker').innerHTML = Object.entries(ICONS).map(([key, val]) =>
+      `<button type="button" class="icon-chip ${markerDraft.icon === key ? 'selected' : ''}" data-icon="${key}" title="${val.label}">${val.emoji}</button>`
+    ).join('');
+    $('mIconPicker').querySelectorAll('.icon-chip').forEach(el => {
+      el.onclick = () => { markerDraft.icon = el.dataset.icon; renderMarkerPickers(); };
+    });
+
+    $('mColorPicker').innerHTML = COLORS.map(c =>
+      `<div class="color-dot ${markerDraft.color === c ? 'selected' : ''}" style="background:${c}" data-color="${c}"></div>`
+    ).join('');
+    $('mColorPicker').querySelectorAll('.color-dot').forEach(el => {
+      el.onclick = () => { markerDraft.color = el.dataset.color; renderMarkerPickers(); };
+    });
+  }
+
+  function renderChecklist() {
+    const box = $('mChecklist');
+    if (!markerDraft.checklist.length) {
+      box.innerHTML = '<div style="font-size:13px;color:#94a3b8;">Nessuna voce nella checklist</div>';
+      return;
+    }
+    box.innerHTML = markerDraft.checklist.map((item, idx) => `
+      <div class="check-item ${item.done ? 'done' : ''}">
+        <input type="checkbox" ${item.done ? 'checked' : ''} data-idx="${idx}" />
+        <span>${escapeHtml(item.text)}</span>
+        <button type="button" class="check-del" data-del="${idx}">×</button>
+      </div>
+    `).join('');
+    box.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+      cb.onchange = () => {
+        markerDraft.checklist[cb.dataset.idx].done = cb.checked;
+        renderChecklist();
+      };
+    });
+    box.querySelectorAll('.check-del').forEach(btn => {
+      btn.onclick = () => {
+        markerDraft.checklist.splice(Number(btn.dataset.del), 1);
+        renderChecklist();
+      };
+    });
+  }
+
+  function addChecklistItem() {
+    const text = $('newCheckInput').value.trim();
+    if (!text) return;
+    markerDraft.checklist.push({ id: Date.now() + Math.random(), text, done: false });
+    $('newCheckInput').value = '';
+    renderChecklist();
+  }
+  $('addCheckBtn').onclick = addChecklistItem;
+  $('newCheckInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); addChecklistItem(); }
+  });
+
+  function renderPhotos() {
+    const grid = $('mPhotoGrid');
+    grid.innerHTML = markerDraft.photos.map((p, idx) => `
+      <div class="photo-card">
+        <img src="${escapeHtml(p.url)}" data-view="${escapeHtml(p.url)}" alt="Foto" />
+        <button type="button" class="photo-del" data-pdel="${idx}">×</button>
+      </div>
+    `).join('');
+    grid.querySelectorAll('img').forEach(img => {
+      img.onclick = () => {
+        $('lightboxImg').src = img.dataset.view;
+        $('lightbox').classList.add('open');
+      };
+    });
+    grid.querySelectorAll('.photo-del').forEach(btn => {
+      btn.onclick = async () => {
+        const idx = Number(btn.dataset.pdel);
+        const removed = markerDraft.photos.splice(idx, 1)[0];
+        renderPhotos();
+        if (removed && removed.path) {
+          await db.storage.from('map-photos').remove([removed.path]);
+        }
+      };
+    });
+  }
+
+  async function compressImage(file, maxSize = 1200, quality = 0.78) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxSize || height > maxSize) {
+          if (width > height) { height = Math.round(height * maxSize / width); width = maxSize; }
+          else { width = Math.round(width * maxSize / height); height = maxSize; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width; canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Errore compressione')), 'image/jpeg', quality);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Immagine non valida')); };
+      img.src = url;
+    });
+  }
+
+  $('photoInput').onchange = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    $('saveMarkerBtn').disabled = true;
+    showToast('Caricamento foto...');
+    try {
+      for (const f of files) {
+        const blob = await compressImage(f);
+        const path = `${currentMapId}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.jpg`;
+        const { error } = await db.storage.from('map-photos').upload(path, blob, { contentType: 'image/jpeg' });
+        if (error) throw error;
+        const { data } = db.storage.from('map-photos').getPublicUrl(path);
+        markerDraft.photos.push({ url: data.publicUrl, path });
+      }
+      renderPhotos();
+      showToast('Foto aggiunte!');
+    } catch (err) {
+      console.error(err);
+      alert('Errore caricamento foto: ' + (err.message || err));
+    } finally {
+      $('saveMarkerBtn').disabled = false;
+      e.target.value = '';
+    }
+  };
+
+  $('saveMarkerBtn').onclick = async () => {
+    $('saveMarkerBtn').disabled = true;
+    const payload = {
+      map_id: currentMapId,
+      lat: markerDraft.lat,
+      lng: markerDraft.lng,
+      title: $('mTitle').value.trim() || 'Segnaposto',
+      icon: markerDraft.icon,
+      color: markerDraft.color,
+      notes: $('mNotes').value,
+      checklist: markerDraft.checklist,
+      photos: markerDraft.photos
+    };
+    let err;
+    if (markerDraft.id) {
+      ({ error: err } = await db.from('markers').update(payload).eq('id', markerDraft.id));
+    } else {
+      ({ error: err } = await db.from('markers').insert(payload));
+    }
+    $('saveMarkerBtn').disabled = false;
+    if (err) { alert('Errore salvataggio: ' + err.message); return; }
+    $('markerBackdrop').classList.remove('open');
+    await loadAllData(false);
+    showToast('Segnaposto salvato!');
+  };
+
+  $('deleteMarkerBtn').onclick = async () => {
+    if (!markerDraft.id || !confirm('Eliminare questo segnaposto?')) return;
+    const paths = (markerDraft.photos || []).map(p => p.path).filter(Boolean);
+    if (paths.length) await db.storage.from('map-photos').remove(paths);
+    const { error } = await db.from('markers').delete().eq('id', markerDraft.id);
+    if (error) { alert('Errore eliminazione: ' + error.message); return; }
+    $('markerBackdrop').classList.remove('open');
+    await loadAllData(false);
+    showToast('Segnaposto eliminato');
+  };
+
+  $('closeMarkerModal').onclick = () => $('markerBackdrop').classList.remove('open');
+
+  // Zone Modal
+  function openZoneModal(z) {
+    zoneDraft = {
+      id: z.id || null,
+      name: z.name || '',
+      color: z.color || COLORS[1],
+      coordinates: z.coordinates
+    };
+    $('zoneModalHeading').textContent = zoneDraft.id ? 'Modifica zona' : 'Nuova zona colorata';
+    $('zName').value = zoneDraft.name;
+    $('deleteZoneBtn').style.display = zoneDraft.id ? 'block' : 'none';
+    renderZoneColors();
+    $('zoneBackdrop').classList.add('open');
+  }
+
+  function renderZoneColors() {
+    $('zColorPicker').innerHTML = COLORS.map(c =>
+      `<div class="color-dot ${zoneDraft.color === c ? 'selected' : ''}" style="background:${c}" data-color="${c}"></div>`
+    ).join('');
+    $('zColorPicker').querySelectorAll('.color-dot').forEach(el => {
+      el.onclick = () => { zoneDraft.color = el.dataset.color; renderZoneColors(); };
+    });
+  }
+
+  $('saveZoneBtn').onclick = async () => {
+    $('saveZoneBtn').disabled = true;
+    const payload = {
+      map_id: currentMapId,
+      name: $('zName').value.trim() || 'Zona',
+      color: zoneDraft.color,
+      coordinates: zoneDraft.coordinates
+    };
+    let err;
+    if (zoneDraft.id) {
+      ({ error: err } = await db.from('zones').update(payload).eq('id', zoneDraft.id));
+    } else {
+      ({ error: err } = await db.from('zones').insert(payload));
+    }
+    $('saveZoneBtn').disabled = false;
+    if (err) { alert('Errore salvataggio zona: ' + err.message); return; }
+    $('zoneBackdrop').classList.remove('open');
+    await loadAllData(false);
+    showToast('Zona salvata!');
+  };
+
+  $('deleteZoneBtn').onclick = async () => {
+    if (!zoneDraft.id || !confirm('Eliminare questa zona?')) return;
+    const { error } = await db.from('zones').delete().eq('id', zoneDraft.id);
+    if (error) { alert('Errore eliminazione: ' + error.message); return; }
+    $('zoneBackdrop').classList.remove('open');
+    await loadAllData(false);
+    showToast('Zona eliminata');
+  };
+
+  $('closeZoneModal').onclick = () => $('zoneBackdrop').classList.remove('open');
+  $('lightbox').onclick = () => $('lightbox').classList.remove('open');
+
+  // Top bar actions
+  $('mapTitleBtn').onclick = async () => {
+    const next = prompt('Nome della mappa:', mapTitle);
+    if (next === null) return;
+    const clean = next.trim() || 'La mia mappa';
+    const { error } = await db.from('maps').update({ title: clean }).eq('id', currentMapId);
+    if (error) { showToast('Errore rinomina'); return; }
+    mapTitle = clean;
+    $('mapTitleBtn').textContent = '🗺️ ' + mapTitle;
+    showToast('Nome aggiornato');
+  };
+
+  $('refreshBtn').onclick = async () => {
+    showToast('Aggiornamento...');
+    await loadAllData(false);
+    showToast('Mappa aggiornata!');
+  };
+
+  $('newMapBtn').onclick = async () => {
+    if (!confirm('Vuoi creare una nuova mappa vuota? (La mappa attuale resta salvata al suo link)')) return;
+    firstFitDone = false;
+    await initMapSession(randomMapId());
+    showToast('Nuova mappa pronta!');
+  };
+
+  $('shareBtn').onclick = async () => {
+    const shareUrl = window.location.origin + window.location.pathname + '?map=' + encodeURIComponent(currentMapId);
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: mapTitle,
+          text: `Apri e modifica la mappa "${mapTitle}":`,
+          url: shareUrl
+        });
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast('Link copiato! Incollalo dove vuoi');
+    } catch {
+      prompt('Copia questo link per condividere la mappa:', shareUrl);
+    }
+  };
+
+  // Search
+  $('searchToggleBtn').onclick = () => {
+    $('searchBox').classList.toggle('open');
+    if ($('searchBox').classList.contains('open')) $('searchInput').focus();
+  };
+  $('searchCloseBtn').onclick = () => $('searchBox').classList.remove('open');
+  async function runSearch() {
+    const q = $('searchInput').value.trim();
+    if (!q) return;
+    $('searchResults').innerHTML = '<div class="search-item">Ricerca...</div>';
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`);
+      const items = await res.json();
+      if (!items.length) {
+        $('searchResults').innerHTML = '<div class="search-item">Nessun risultato trovato</div>';
+        return;
+      }
+      $('searchResults').innerHTML = items.map((it, i) =>
+        `<div class="search-item" data-idx="${i}">${escapeHtml(it.display_name)}</div>`
+      ).join('');
+      $('searchResults').querySelectorAll('.search-item').forEach(el => {
+        el.onclick = () => {
+          const it = items[Number(el.dataset.idx)];
+          map.setView([parseFloat(it.lat), parseFloat(it.lon)], 15);
+          $('searchBox').classList.remove('open');
+        };
+      });
+    } catch {
+      $('searchResults').innerHTML = '<div class="search-item">Errore ricerca</div>';
+    }
+  }
+  $('searchGoBtn').onclick = runSearch;
+  $('searchInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(); });
+
+  // GPS
+  $('gpsBtn').onclick = () => {
+    if (!navigator.geolocation) { showToast('GPS non disponibile'); return; }
+    showToast('Ricerca posizione...');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => map.setView([pos.coords.latitude, pos.coords.longitude], 16),
+      () => showToast('Permesso posizione negato o non disponibile'),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  // Auto refresh when returning to tab
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && currentMapId) loadAllData(false);
+  });
+
+  // Start
+  initMapSession();
+})();
+</script>
+</body>
+</html>
