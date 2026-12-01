@@ -89,34 +89,39 @@
     }
     .parking-pill:active { transform: scale(0.96); }
 
-    /* Labels Filter Menu */
-    .labels-menu {
+    /* Hide / Visibility Menu */
+    .hide-menu {
       position: absolute; top: 114px; left: 58px; z-index: 1002;
-      width: 225px; background: rgba(255,255,255,0.98); backdrop-filter: blur(8px);
+      width: 248px; background: rgba(255,255,255,0.98); backdrop-filter: blur(8px);
       border: 1px solid var(--border); border-radius: var(--radius);
       padding: 10px 12px; box-shadow: 0 8px 24px rgba(15,23,42,0.2);
       display: none; flex-direction: column; gap: 7px;
     }
-    .labels-menu.open { display: flex; }
-    .labels-menu-head {
+    .hide-menu.open { display: flex; }
+    .hide-menu-head {
       display: flex; align-items: center; justify-content: space-between;
       font-size: 13px; font-weight: 800; color: var(--text);
       padding-bottom: 5px; border-bottom: 1px solid var(--border);
     }
-    .labels-menu-close {
+    .hide-menu-sub { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: -3px; }
+    .hide-menu-close {
       border: none; background: none; font-size: 15px; cursor: pointer; padding: 2px 4px;
     }
     .lbl-opt {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       font-size: 14px; font-weight: 600; cursor: pointer; padding: 3px 0;
     }
-    .lbl-opt input[type="checkbox"] {
-      width: 19px; height: 19px; accent-color: var(--primary); cursor: pointer;
+    .lbl-opt.secondary {
+      font-size: 12.5px; color: #334155;
+      padding-top: 6px; margin-top: 2px; border-top: 1px dashed var(--border);
     }
-    .labels-menu-actions {
+    .lbl-opt input[type="checkbox"] {
+      width: 19px; height: 19px; accent-color: var(--danger); cursor: pointer; flex-shrink: 0;
+    }
+    .hide-menu-actions {
       display: flex; gap: 6px; padding-top: 6px; border-top: 1px solid var(--border);
     }
-    .labels-menu-actions button {
+    .hide-menu-actions button {
       flex: 1; border: 1px solid var(--border); background: var(--surface);
       border-radius: 8px; padding: 6px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
@@ -290,7 +295,7 @@
     }
 
     /* Pickers */
-    .picker-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .picker-grid { display: flex; flex-wrap: wrap; gap: 7px; }
     .color-dot {
       width: 32px; height: 32px; border-radius: 50%; border: 3px solid transparent;
       cursor: pointer; transition: transform 0.1s;
@@ -298,7 +303,7 @@
     .color-dot.selected { border-color: #0f172a; transform: scale(1.12); box-shadow: 0 0 0 2px #fff inset; }
     .icon-chip {
       border: 1.5px solid var(--border); background: var(--surface);
-      border-radius: 10px; padding: 6px 9px; font-size: 17px; cursor: pointer;
+      border-radius: 10px; padding: 6px 8px; font-size: 17px; cursor: pointer;
     }
     .icon-chip.selected { border-color: var(--primary); background: #eff6ff; }
 
@@ -309,11 +314,17 @@
       background: var(--surface); padding: 8px 10px; border-radius: 10px;
     }
     .check-item input[type="checkbox"] { width: 19px; height: 19px; accent-color: var(--primary); flex-shrink: 0; }
-    .check-item span { flex: 1; font-size: 14px; word-break: break-word; }
-    .check-item.done span { text-decoration: line-through; color: var(--muted); }
+    .check-item span.check-text { flex: 1; font-size: 14px; word-break: break-word; }
+    .check-item.done span.check-text { text-decoration: line-through; color: var(--muted); }
     .check-del {
       border: none; background: none; color: var(--muted); font-size: 18px;
       cursor: pointer; padding: 2px 6px;
+    }
+    .m-check-jump {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 700;
+      cursor: pointer; max-width: 135px; overflow: hidden; text-overflow: ellipsis;
+      white-space: nowrap; flex-shrink: 0;
     }
     .add-row { display: flex; gap: 6px; }
     .progress-bar-wrap { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
@@ -373,7 +384,7 @@
 <div id="app">
   <div class="topbar">
     <button class="map-title-btn" id="mapTitleBtn" title="Tocca per rinominare">🗺️ Caricamento...</button>
-    <button class="icon-btn" id="generalCheckBtn" title="Checklist generale">✅ <span class="badge-count" id="genCheckBadge">0/0</span></button>
+    <button class="icon-btn" id="generalCheckBtn" title="Checklist & Note generali">✅ <span class="badge-count" id="genCheckBadge">0/0</span></button>
     <button class="icon-btn" id="searchToggleBtn" title="Cerca via o luogo">🔍</button>
     <button class="icon-btn" id="installBtn" title="Installa app" style="display:none;">📲</button>
     <button class="icon-btn primary" id="shareBtn" title="Condividi mappa">🔗</button>
@@ -381,7 +392,7 @@
 
   <div class="side-tools">
     <button class="side-btn" id="satToggleBtn" title="Vista Satellite / Strade">🛰️</button>
-    <button class="side-btn active" id="labelsToggleBtn" title="Mostra/Nascondi scritte">🏷️</button>
+    <button class="side-btn" id="hideToggleBtn" title="Nascondi elementi dalla mappa">👁️</button>
     <button class="side-btn" id="homeBtn" title="Centra su Gradisca di Sedegliano">🏘️</button>
     <button class="side-btn" id="refreshBtn" title="Aggiorna dati">🔄</button>
     <button class="side-btn" id="newMapBtn" title="Crea nuova mappa">✨</button>
@@ -389,18 +400,20 @@
 
   <button class="parking-pill" id="parkingCounterBtn" title="Totale posti auto">🅿️ 0 posti</button>
 
-  <div class="labels-menu" id="labelsMenu">
-    <div class="labels-menu-head">
-      <span>🏷️ Scritte visibili</span>
-      <button type="button" class="labels-menu-close" id="closeLabelsMenu">✖️</button>
+  <div class="hide-menu" id="hideMenu">
+    <div class="hide-menu-head">
+      <span>👁️ Nascondi dalla mappa</span>
+      <button type="button" class="hide-menu-close" id="closeHideMenu">✖️</button>
     </div>
-    <label class="lbl-opt"><span>📍 Segnaposti</span><input type="checkbox" id="lblPin" checked /></label>
-    <label class="lbl-opt"><span>📝 Scritte libere</span><input type="checkbox" id="lblText" checked /></label>
-    <label class="lbl-opt"><span>🛣️ Strade</span><input type="checkbox" id="lblLine" checked /></label>
-    <label class="lbl-opt"><span>🅿️ Zone</span><input type="checkbox" id="lblZone" checked /></label>
-    <div class="labels-menu-actions">
-      <button type="button" id="lblAllBtn">Tutte</button>
-      <button type="button" id="lblNoneBtn">Nessuna</button>
+    <div class="hide-menu-sub">Metti la spunta per togliere dalla vista:</div>
+    <label class="lbl-opt"><span>📍 Segnaposti</span><input type="checkbox" id="hidePin" /></label>
+    <label class="lbl-opt"><span>📝 Scritte libere</span><input type="checkbox" id="hideText" /></label>
+    <label class="lbl-opt"><span>🛣️ Strade</span><input type="checkbox" id="hideLine" /></label>
+    <label class="lbl-opt"><span>🅿️ Zone</span><input type="checkbox" id="hideZone" /></label>
+    <label class="lbl-opt secondary"><span>🏷️ Nascondi solo le scritte</span><input type="checkbox" id="hideLabelsOnly" /></label>
+    <div class="hide-menu-actions">
+      <button type="button" id="hideShowAllBtn">Mostra tutto</button>
+      <button type="button" id="hideAllBtn">Nascondi tutto</button>
     </div>
   </div>
 
@@ -462,10 +475,27 @@
       <div style="font-size:13px;font-weight:700;color:var(--muted);" id="genCheckStats">0 completate su 0</div>
       <div class="progress-bar-wrap"><div class="progress-bar-fill" id="genCheckProgress"></div></div>
     </div>
-    <div class="check-list" id="genCheckList"></div>
-    <div class="add-row">
-      <input type="text" id="newGenCheckInput" placeholder="Es. Richiedere transenne al Comune..." />
-      <button class="icon-btn primary" id="addGenCheckBtn" type="button">+ Aggiungi</button>
+
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <label class="field-label" style="margin-bottom:0;">📝 Note generali</label>
+        <span id="genNotesStatus" style="font-size:11px;font-weight:700;color:var(--muted);"></span>
+      </div>
+      <textarea id="genCheckNotes" placeholder="Appunti generali, numeri utili, referenti, orari del mercatino..."></textarea>
+    </div>
+
+    <div>
+      <label class="field-label">Attività generali</label>
+      <div class="check-list" id="genCheckList"></div>
+      <div class="add-row">
+        <input type="text" id="newGenCheckInput" placeholder="Es. Richiedere transenne al Comune..." />
+        <button class="icon-btn primary" id="addGenCheckBtn" type="button">+ Aggiungi</button>
+      </div>
+    </div>
+
+    <div>
+      <label class="field-label">Dai segnaposti sulla mappa</label>
+      <div class="check-list" id="markerCheckSumList"></div>
     </div>
   </div>
 </div>
@@ -484,7 +514,7 @@
     </div>
 
     <div id="mIconSection">
-      <label class="field-label">Icona</label>
+      <label class="field-label" id="mIconHeading">Icona</label>
       <div class="picker-grid" id="mIconPicker"></div>
     </div>
 
@@ -598,23 +628,44 @@
   ];
 
   const ICONS = {
-    parking: { emoji: '🅿️', label: 'Parcheggio' },
-    stop:    { emoji: '⛔', label: 'Strada chiusa' },
-    cone:    { emoji: '🚧', label: 'Transenna' },
-    right:   { emoji: '➡️', label: 'Senso unico dx' },
-    left:    { emoji: '⬅️', label: 'Senso unico sx' },
-    up:      { emoji: '⬆️', label: 'Senso unico su' },
-    down:    { emoji: '⬇️', label: 'Senso unico giù' },
-    market:  { emoji: '🎪', label: 'Mercatino' },
-    medic:   { emoji: '🚑', label: 'Emergenze' },
-    walk:    { emoji: '🚶', label: 'Area pedonale' },
-    alert:   { emoji: '⚠️', label: 'Attenzione' },
-    pin:     { emoji: '📍', label: 'Punto' }
+    parking:  { emoji: '🅿️', label: 'Parcheggio' },
+    disabled: { emoji: '♿', label: 'Parcheggio / Accesso disabili' },
+    stop:     { emoji: '⛔', label: 'Strada chiusa' },
+    ban:      { emoji: '🚫', label: 'Divieto accesso / sosta' },
+    cone:     { emoji: '🚧', label: 'Transenna' },
+    right:    { emoji: '➡️', label: 'Senso unico dx' },
+    left:     { emoji: '⬅️', label: 'Senso unico sx' },
+    up:       { emoji: '⬆️', label: 'Senso unico su' },
+    down:     { emoji: '⬇️', label: 'Senso unico giù' },
+    turn:     { emoji: '↪️', label: 'Deviazione / Svolta' },
+    uturn:    { emoji: '🔄', label: 'Rotatoria / Inversione' },
+    walk:     { emoji: '🚶', label: 'Area pedonale' },
+    alert:    { emoji: '⚠️', label: 'Attenzione' },
+    police:   { emoji: '👮', label: 'Vigili / Presidio' },
+    medic:    { emoji: '🚑', label: 'Emergenze / 118' },
+    fire:     { emoji: '🚒', label: 'Vigili del fuoco' },
+    market:   { emoji: '🎪', label: 'Mercatino / Stand' },
+    food:     { emoji: '🍔', label: 'Area Food / Ristoro' },
+    drink:    { emoji: '🍻', label: 'Bar / Bevande' },
+    wc:       { emoji: '🚻', label: 'Bagni / WC' },
+    power:    { emoji: '⚡', label: 'Corrente elettrica' },
+    water:    { emoji: '🚰', label: 'Acqua potabile' },
+    trash:    { emoji: '🗑️', label: 'Rifiuti / Ecologia' },
+    info:     { emoji: 'ℹ️', label: 'Info Point' },
+    music:    { emoji: '🎵', label: 'Palco / Musica' },
+    light:    { emoji: '💡', label: 'Illuminazione' },
+    bus:      { emoji: '🚌', label: 'Navetta / Bus' },
+    bike:     { emoji: '🚲', label: 'Parcheggio bici' },
+    flag:     { emoji: '🚩', label: 'Ingresso / Ritrovo' },
+    pin:      { emoji: '📍', label: 'Punto generico' }
   };
 
   let currentMapId = null;
   let mapTitle = 'Mercatino Gradisca';
   let generalChecklist = [];
+  let generalChecklistNotes = '';
+  let genNotesTimer = null;
+  let genNotesDirty = false;
   let markersData = [];
   let zonesData = [];
   let mode = 'idle'; // 'idle' | 'marker' | 'label' | 'line' | 'zone' | 'move_marker'
@@ -622,12 +673,13 @@
   let isSatellite = false;
   let firstFitDone = false;
 
-  // Visibilità scritte divisa per categoria
-  let labelVisibility = {
-    pin: true,
-    text: true,
-    line: true,
-    zone: true
+  // Spunta = nascosto dalla mappa
+  let hideSettings = {
+    pin: false,
+    text: false,
+    line: false,
+    zone: false,
+    labelsOnly: false
   };
 
   // Drawing state
@@ -702,6 +754,21 @@
     return Math.round(Math.abs(area / 2));
   }
 
+  // Parsing checklist generale + note generali
+  function parseGeneralChecklistData(raw) {
+    if (!Array.isArray(raw)) return { items: [], notes: '' };
+    let notes = '';
+    const items = [];
+    raw.forEach(entry => {
+      if (entry && (entry.isNote || entry.id === '__general_notes__')) {
+        notes = String(entry.text || '');
+      } else if (entry && typeof entry === 'object') {
+        items.push(entry);
+      }
+    });
+    return { items, notes };
+  }
+
   // Parsing note per posti auto (senza richiedere modifiche al database Supabase)
   function parseZoneNotes(rawNotes) {
     const text = String(rawNotes || '');
@@ -735,17 +802,12 @@
     const autoSpots = Math.max(1, Math.floor(area / 25));
     const { cleanNotes, parkingMode, manualSpots } = parseZoneNotes(z.notes);
 
-    if (parkingMode === 'no') {
-      return { isParking: false, spots: 0, isManual: false };
-    }
+    if (parkingMode === 'no') return { isParking: false, spots: 0, isManual: false };
     if (parkingMode === 'manual' && Number.isFinite(manualSpots)) {
       return { isParking: true, spots: Math.max(0, manualSpots), isManual: true };
     }
-    if (parkingMode === 'auto') {
-      return { isParking: true, spots: autoSpots, isManual: false };
-    }
+    if (parkingMode === 'auto') return { isParking: true, spots: autoSpots, isManual: false };
 
-    // Fallback automatico per zone già create in precedenza
     const combined = `${z.name || ''} ${cleanNotes}`;
     if (/parchegg|parking|sosta|posti\s*auto|🅿️/i.test(combined)) {
       const m = cleanNotes.match(/(?:~|circa\s*)?(\d+)\s*posti/i);
@@ -857,7 +919,7 @@
       });
     }
     const emoji = (ICONS[iconKey] || ICONS.pin).emoji;
-    const labelHtml = (labelVisibility.pin && title)
+    const labelHtml = (!hideSettings.labelsOnly && title)
       ? `<div class="pin-label">${escapeHtml(title)}</div>`
       : '';
     return L.divIcon({
@@ -899,9 +961,12 @@
       if (insErr) console.error(insErr);
       mapTitle = 'Mercatino Gradisca';
       generalChecklist = [];
+      generalChecklistNotes = '';
     } else {
       mapTitle = data.title || 'Mercatino Gradisca';
-      generalChecklist = Array.isArray(data.checklist) ? data.checklist : [];
+      const parsed = parseGeneralChecklistData(data.checklist);
+      generalChecklist = parsed.items;
+      generalChecklistNotes = parsed.notes;
     }
     $('mapTitleBtn').textContent = '🗺️ ' + mapTitle;
     updateGenCheckBadge();
@@ -918,12 +983,14 @@
         mapTitle = mRow.title;
         $('mapTitleBtn').textContent = '🗺️ ' + mapTitle;
       }
-      generalChecklist = Array.isArray(mRow.checklist) ? mRow.checklist : [];
-      updateGenCheckBadge();
+      const parsed = parseGeneralChecklistData(mRow.checklist);
+      generalChecklist = parsed.items;
+      generalChecklistNotes = parsed.notes;
     }
     if (mErr || zErr) { showToast('Errore nel caricamento'); return; }
     markersData = ms || [];
     zonesData = zs || [];
+    updateGenCheckBadge();
     renderMapObjects(fit && !firstFitDone);
     if (fit) firstFitDone = true;
   }
@@ -938,6 +1005,9 @@
       const isLine = z.kind === 'line' || z.coordinates.length === 2;
       if (isLine && z.coordinates.length < 2) return;
       if (!isLine && z.coordinates.length < 3) return;
+
+      if (isLine && hideSettings.line) return;
+      if (!isLine && hideSettings.zone) return;
 
       let layer;
       if (isLine) {
@@ -955,8 +1025,7 @@
         }).addTo(zonesLayer);
       }
 
-      const showThisLabel = isLine ? labelVisibility.line : labelVisibility.zone;
-      if (z.name && showThisLabel) {
+      if (z.name && !hideSettings.labelsOnly) {
         layer.bindTooltip(escapeHtml(z.name), {
           permanent: true,
           direction: 'center',
@@ -976,16 +1045,14 @@
 
     markersData.forEach(m => {
       const isTextSign = m.icon === 'label';
-      if (isTextSign && !labelVisibility.text) {
-        bounds.extend([m.lat, m.lng]);
-        return;
-      }
+      if (isTextSign && (hideSettings.text || hideSettings.labelsOnly)) return;
+      if (!isTextSign && hideSettings.pin) return;
 
       const marker = L.marker([m.lat, m.lng], {
         icon: createPinIcon(m.color || '#e11d48', m.icon || 'pin', m.title)
       }).addTo(markersLayer);
 
-      if (m.title && !labelVisibility.pin && !isTextSign) {
+      if (m.title && hideSettings.labelsOnly && !isTextSign) {
         marker.bindTooltip(escapeHtml(m.title), { direction: 'top', offset: [0, -38] });
       }
       marker.on('click', (e) => {
@@ -1002,99 +1069,192 @@
     updateParkingCounter();
   }
 
-  // Controlli visibilità scritte divisi per tipo
-  function syncLabelsUI() {
-    $('lblPin').checked = labelVisibility.pin;
-    $('lblText').checked = labelVisibility.text;
-    $('lblLine').checked = labelVisibility.line;
-    $('lblZone').checked = labelVisibility.zone;
+  // Controlli Nascondi dalla mappa
+  function syncHideUI() {
+    $('hidePin').checked = hideSettings.pin;
+    $('hideText').checked = hideSettings.text;
+    $('hideLine').checked = hideSettings.line;
+    $('hideZone').checked = hideSettings.zone;
+    $('hideLabelsOnly').checked = hideSettings.labelsOnly;
 
-    const vals = Object.values(labelVisibility);
-    const allOn = vals.every(Boolean);
-    const noneOn = vals.every(v => !v);
-    $('labelsToggleBtn').classList.toggle('active', allOn);
-    $('labelsToggleBtn').classList.toggle('partial', !allOn && !noneOn);
+    const anyHidden = Object.values(hideSettings).some(Boolean);
+    $('hideToggleBtn').classList.toggle('partial', anyHidden);
   }
 
-  $('labelsToggleBtn').onclick = () => {
-    $('labelsMenu').classList.toggle('open');
+  $('hideToggleBtn').onclick = () => {
+    $('hideMenu').classList.toggle('open');
   };
-  $('closeLabelsMenu').onclick = () => $('labelsMenu').classList.remove('open');
+  $('closeHideMenu').onclick = () => $('hideMenu').classList.remove('open');
 
   [
-    ['lblPin', 'pin'],
-    ['lblText', 'text'],
-    ['lblLine', 'line'],
-    ['lblZone', 'zone']
+    ['hidePin', 'pin'],
+    ['hideText', 'text'],
+    ['hideLine', 'line'],
+    ['hideZone', 'zone'],
+    ['hideLabelsOnly', 'labelsOnly']
   ].forEach(([elId, key]) => {
     $(elId).onchange = () => {
-      labelVisibility[key] = $(elId).checked;
-      syncLabelsUI();
+      hideSettings[key] = $(elId).checked;
+      syncHideUI();
       renderMapObjects(false);
     };
   });
 
-  $('lblAllBtn').onclick = () => {
-    labelVisibility = { pin: true, text: true, line: true, zone: true };
-    syncLabelsUI();
+  $('hideShowAllBtn').onclick = () => {
+    hideSettings = { pin: false, text: false, line: false, zone: false, labelsOnly: false };
+    syncHideUI();
     renderMapObjects(false);
   };
-  $('lblNoneBtn').onclick = () => {
-    labelVisibility = { pin: false, text: false, line: false, zone: false };
-    syncLabelsUI();
+  $('hideAllBtn').onclick = () => {
+    hideSettings = { pin: true, text: true, line: true, zone: true, labelsOnly: false };
+    syncHideUI();
     renderMapObjects(false);
   };
 
-  // General Checklist
+  // General Checklist + Marker Checklists + Notes
+  function getAllChecklistCounts() {
+    let total = generalChecklist.length;
+    let done = generalChecklist.filter(x => x.done).length;
+    let markerTotal = 0;
+
+    markersData.forEach(m => {
+      if (!Array.isArray(m.checklist)) return;
+      m.checklist.forEach(item => {
+        total++;
+        markerTotal++;
+        if (item.done) done++;
+      });
+    });
+
+    return { total, done, genTotal: generalChecklist.length, markerTotal };
+  }
+
   function updateGenCheckBadge() {
-    const total = generalChecklist.length;
-    const done = generalChecklist.filter(x => x.done).length;
+    const { total, done } = getAllChecklistCounts();
     $('genCheckBadge').textContent = `${done}/${total}`;
   }
 
   function renderGeneralChecklist() {
-    const total = generalChecklist.length;
-    const done = generalChecklist.filter(x => x.done).length;
-    $('genCheckStats').textContent = `${done} completate su ${total}`;
+    const { total, done, genTotal, markerTotal } = getAllChecklistCounts();
+    $('genCheckStats').textContent = `${done} completate su ${total} (${genTotal} generali + ${markerTotal} dai segnaposti)`;
     $('genCheckProgress').style.width = total ? `${Math.round((done / total) * 100)}%` : '0%';
     updateGenCheckBadge();
 
+    // 1. Voci generali
     const box = $('genCheckList');
-    if (!total) {
-      box.innerHTML = '<div style="font-size:13px;color:#94a3b8;">Nessuna voce ancora inserita. Aggiungi i compiti generali del mercatino!</div>';
-      return;
-    }
-    box.innerHTML = generalChecklist.map((item, idx) => `
-      <div class="check-item ${item.done ? 'done' : ''}">
-        <input type="checkbox" ${item.done ? 'checked' : ''} data-gidx="${idx}" />
-        <span>${escapeHtml(item.text)}</span>
-        <button type="button" class="check-del" data-gdel="${idx}">×</button>
-      </div>
-    `).join('');
+    if (!generalChecklist.length) {
+      box.innerHTML = '<div style="font-size:13px;color:#94a3b8;">Nessuna voce generale ancora inserita.</div>';
+    } else {
+      box.innerHTML = generalChecklist.map((item, idx) => `
+        <div class="check-item ${item.done ? 'done' : ''}">
+          <input type="checkbox" ${item.done ? 'checked' : ''} data-gidx="${idx}" />
+          <span class="check-text">${escapeHtml(item.text)}</span>
+          <button type="button" class="check-del" data-gdel="${idx}">×</button>
+        </div>
+      `).join('');
 
-    box.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-      cb.onchange = async () => {
-        generalChecklist[Number(cb.dataset.gidx)].done = cb.checked;
-        renderGeneralChecklist();
-        await saveGeneralChecklist();
-      };
+      box.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.onchange = async () => {
+          generalChecklist[Number(cb.dataset.gidx)].done = cb.checked;
+          renderGeneralChecklist();
+          await saveGeneralChecklist();
+        };
+      });
+      box.querySelectorAll('.check-del').forEach(btn => {
+        btn.onclick = async () => {
+          generalChecklist.splice(Number(btn.dataset.gdel), 1);
+          renderGeneralChecklist();
+          await saveGeneralChecklist();
+        };
+      });
+    }
+
+    // 2. Voci sommate dai segnaposti
+    const mBox = $('markerCheckSumList');
+    const markerEntries = [];
+    markersData.forEach(m => {
+      if (!Array.isArray(m.checklist) || !m.checklist.length) return;
+      const emoji = m.icon === 'label' ? '📝' : (ICONS[m.icon] || ICONS.pin).emoji;
+      m.checklist.forEach((item, idx) => {
+        markerEntries.push({
+          markerId: m.id,
+          markerTitle: m.title || 'Segnaposto',
+          emoji,
+          idx,
+          text: item.text,
+          done: !!item.done
+        });
+      });
     });
-    box.querySelectorAll('.check-del').forEach(btn => {
-      btn.onclick = async () => {
-        generalChecklist.splice(Number(btn.dataset.gdel), 1);
-        renderGeneralChecklist();
-        await saveGeneralChecklist();
-      };
-    });
+
+    if (!markerEntries.length) {
+      mBox.innerHTML = '<div style="font-size:13px;color:#94a3b8;">Nessuna voce nelle checklist dei segnaposti.</div>';
+    } else {
+      mBox.innerHTML = markerEntries.map(entry => `
+        <div class="check-item ${entry.done ? 'done' : ''}">
+          <input type="checkbox" ${entry.done ? 'checked' : ''} data-mid="${escapeHtml(entry.markerId)}" data-midx="${entry.idx}" />
+          <span class="check-text">${escapeHtml(entry.text)}</span>
+          <button type="button" class="m-check-jump" data-jump="${escapeHtml(entry.markerId)}" title="Vai al punto sulla mappa">${entry.emoji} ${escapeHtml(entry.markerTitle)}</button>
+        </div>
+      `).join('');
+
+      mBox.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.onchange = async () => {
+          const mObj = markersData.find(x => String(x.id) === String(cb.dataset.mid));
+          const idx = Number(cb.dataset.midx);
+          if (!mObj || !Array.isArray(mObj.checklist) || !mObj.checklist[idx]) return;
+          mObj.checklist[idx].done = cb.checked;
+          renderGeneralChecklist();
+          const { error } = await db.from('markers').update({ checklist: mObj.checklist }).eq('id', mObj.id);
+          if (error) {
+            console.error(error);
+            showToast('Errore salvataggio segnaposto');
+          }
+        };
+      });
+
+      mBox.querySelectorAll('.m-check-jump').forEach(btn => {
+        btn.onclick = async () => {
+          await flushGenNotesIfDirty();
+          const mObj = markersData.find(x => String(x.id) === String(btn.dataset.jump));
+          $('genCheckBackdrop').classList.remove('open');
+          if (mObj) map.setView([mObj.lat, mObj.lng], 18);
+        };
+      });
+    }
   }
 
   async function saveGeneralChecklist() {
-    const { error } = await db.from('maps').update({ checklist: generalChecklist }).eq('id', currentMapId);
+    const payload = [...generalChecklist];
+    if (generalChecklistNotes.trim()) {
+      payload.push({ id: '__general_notes__', isNote: true, text: generalChecklistNotes });
+    }
+    const { error } = await db.from('maps').update({ checklist: payload }).eq('id', currentMapId);
     if (error) {
       console.error(error);
       showToast('Errore salvataggio checklist');
+      return false;
     }
+    return true;
   }
+
+  async function flushGenNotesIfDirty() {
+    if (!genNotesDirty) return;
+    clearTimeout(genNotesTimer);
+    genNotesDirty = false;
+    $('genNotesStatus').textContent = 'Salvataggio...';
+    const ok = await saveGeneralChecklist();
+    $('genNotesStatus').textContent = ok ? '✓ Salvato' : 'Errore';
+  }
+
+  $('genCheckNotes').addEventListener('input', () => {
+    generalChecklistNotes = $('genCheckNotes').value;
+    genNotesDirty = true;
+    $('genNotesStatus').textContent = 'Modificato...';
+    clearTimeout(genNotesTimer);
+    genNotesTimer = setTimeout(flushGenNotesIfDirty, 650);
+  });
+  $('genCheckNotes').addEventListener('blur', flushGenNotesIfDirty);
 
   async function addGeneralCheckItem() {
     const text = $('newGenCheckInput').value.trim();
@@ -1106,12 +1266,20 @@
   }
 
   $('generalCheckBtn').onclick = () => {
+    $('hideMenu').classList.remove('open');
+    $('genCheckNotes').value = generalChecklistNotes;
+    $('genNotesStatus').textContent = '';
+    genNotesDirty = false;
     renderGeneralChecklist();
     $('genCheckBackdrop').classList.add('open');
   };
-  $('closeGenCheckModal').onclick = () => $('genCheckBackdrop').classList.remove('open');
+  async function closeGenCheckModal() {
+    await flushGenNotesIfDirty();
+    $('genCheckBackdrop').classList.remove('open');
+  }
+  $('closeGenCheckModal').onclick = closeGenCheckModal;
   $('genCheckBackdrop').onclick = (e) => {
-    if (e.target === $('genCheckBackdrop')) $('genCheckBackdrop').classList.remove('open');
+    if (e.target === $('genCheckBackdrop')) closeGenCheckModal();
   };
   $('addGenCheckBtn').onclick = addGeneralCheckItem;
   $('newGenCheckInput').addEventListener('keydown', (e) => {
@@ -1120,7 +1288,7 @@
 
   // Drawing / Placement Modes
   function setMode(newMode) {
-    $('labelsMenu').classList.remove('open');
+    $('hideMenu').classList.remove('open');
     mode = newMode;
     $('addPinBtn').classList.toggle('active-pin', mode === 'marker');
     $('addLabelBtn').classList.toggle('active-label', mode === 'label');
@@ -1196,8 +1364,8 @@
   }
 
   map.on('click', async (e) => {
-    if ($('labelsMenu').classList.contains('open')) {
-      $('labelsMenu').classList.remove('open');
+    if ($('hideMenu').classList.contains('open')) {
+      $('hideMenu').classList.remove('open');
       return;
     }
     if (mode === 'marker') {
@@ -1246,7 +1414,7 @@
 
   // Marker / Label Modal
   function openMarkerModal(m) {
-    $('labelsMenu').classList.remove('open');
+    $('hideMenu').classList.remove('open');
     const { cleanNotes, spots } = parseMarkerNotes(m.notes);
     markerDraft = {
       id: m.id || null,
@@ -1282,6 +1450,8 @@
 
   function renderMarkerPickers() {
     $('mSpotsSection').style.display = markerDraft.icon === 'parking' ? 'block' : 'none';
+    const currentIconInfo = ICONS[markerDraft.icon] || ICONS.pin;
+    $('mIconHeading').textContent = `Icona: ${currentIconInfo.emoji} ${currentIconInfo.label}`;
 
     $('mIconPicker').innerHTML = Object.entries(ICONS).map(([key, val]) =>
       `<button type="button" class="icon-chip ${markerDraft.icon === key ? 'selected' : ''}" data-icon="${key}" title="${val.label}">${val.emoji}</button>`
@@ -1307,7 +1477,7 @@
     box.innerHTML = markerDraft.checklist.map((item, idx) => `
       <div class="check-item ${item.done ? 'done' : ''}">
         <input type="checkbox" ${item.done ? 'checked' : ''} data-idx="${idx}" />
-        <span>${escapeHtml(item.text)}</span>
+        <span class="check-text">${escapeHtml(item.text)}</span>
         <button type="button" class="check-del" data-del="${idx}">×</button>
       </div>
     `).join('');
@@ -1504,7 +1674,7 @@
 
   // Zone / Line Modal
   function openZoneModal(z) {
-    $('labelsMenu').classList.remove('open');
+    $('hideMenu').classList.remove('open');
     const isLine = z.kind === 'line' || (Array.isArray(z.coordinates) && z.coordinates.length === 2);
     const { cleanNotes, parkingMode, manualSpots } = parseZoneNotes(z.notes);
 
@@ -1686,7 +1856,7 @@
 
   // Search
   $('searchToggleBtn').onclick = () => {
-    $('labelsMenu').classList.remove('open');
+    $('hideMenu').classList.remove('open');
     $('searchBox').classList.toggle('open');
     if ($('searchBox').classList.contains('open')) $('searchInput').focus();
   };
@@ -1736,10 +1906,10 @@
     if (e.key !== 'Escape') return;
     if ($('lightbox').classList.contains('open')) $('lightbox').classList.remove('open');
     else if ($('parkingBackdrop').classList.contains('open')) $('parkingBackdrop').classList.remove('open');
-    else if ($('genCheckBackdrop').classList.contains('open')) $('genCheckBackdrop').classList.remove('open');
+    else if ($('genCheckBackdrop').classList.contains('open')) closeGenCheckModal();
     else if ($('markerBackdrop').classList.contains('open') && !$('saveMarkerBtn').disabled) $('markerBackdrop').classList.remove('open');
     else if ($('zoneBackdrop').classList.contains('open') && !$('saveZoneBtn').disabled) $('zoneBackdrop').classList.remove('open');
-    else if ($('labelsMenu').classList.contains('open')) $('labelsMenu').classList.remove('open');
+    else if ($('hideMenu').classList.contains('open')) $('hideMenu').classList.remove('open');
     else if ($('searchBox').classList.contains('open')) $('searchBox').classList.remove('open');
     else if (mode !== 'idle') setMode('idle');
   });
@@ -1780,7 +1950,7 @@
   });
 
   // Start
-  syncLabelsUI();
+  syncHideUI();
   initMapSession();
 })();
 </script>
