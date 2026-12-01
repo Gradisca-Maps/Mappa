@@ -307,7 +307,7 @@
     }
     .icon-chip.selected { border-color: var(--primary); background: #eff6ff; }
 
-    /* Checklist */
+    /* Checklist & Summed Items */
     .check-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
     .check-item {
       display: flex; align-items: center; gap: 8px;
@@ -326,6 +326,38 @@
       cursor: pointer; max-width: 135px; overflow: hidden; text-overflow: ellipsis;
       white-space: nowrap; flex-shrink: 0;
     }
+    .sum-box {
+      background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .sum-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .sum-toggle-btn {
+      border: 1px solid #93c5fd; background: #fff; color: var(--primary);
+      border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .sum-item {
+      display: flex; align-items: flex-start; gap: 8px;
+      background: #fff; border: 1px solid #dbeafe; padding: 8px 10px; border-radius: 10px;
+    }
+    .sum-item input[type="checkbox"] {
+      width: 19px; height: 19px; margin-top: 1px; accent-color: var(--primary); flex-shrink: 0;
+    }
+    .sum-item-body { flex: 1; min-width: 0; }
+    .sum-item-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .sum-item.done .sum-item-title { text-decoration: line-through; color: var(--muted); }
+    .sum-qty {
+      background: var(--primary); color: #fff; border-radius: 999px;
+      padding: 1px 7px; font-size: 12px; font-weight: 800;
+    }
+    .sum-item.done .sum-qty { background: #16a34a; }
+    .sum-item-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+    .sum-status {
+      font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+      background: #f1f5f9; color: #334155; white-space: nowrap; flex-shrink: 0;
+    }
+    .sum-item.done .sum-status { background: #dcfce7; color: #15803d; }
     .add-row { display: flex; gap: 6px; }
     .progress-bar-wrap { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
     .progress-bar-fill { height: 100%; background: #16a34a; width: 0%; transition: width 0.2s; }
@@ -484,11 +516,19 @@
       <textarea id="genCheckNotes" placeholder="Appunti generali, numeri utili, referenti, orari del mercatino..."></textarea>
     </div>
 
+    <div class="sum-box" id="sumCheckSection">
+      <div class="sum-head">
+        <label class="field-label" style="margin-bottom:0;color:#1e40af;">📊 Somma voci uguali</label>
+        <button type="button" class="sum-toggle-btn" id="sumToggleModeBtn">Mostra tutte</button>
+      </div>
+      <div class="check-list" id="sumCheckList" style="margin-bottom:0;"></div>
+    </div>
+
     <div>
       <label class="field-label">Attività generali</label>
       <div class="check-list" id="genCheckList"></div>
       <div class="add-row">
-        <input type="text" id="newGenCheckInput" placeholder="Es. Richiedere transenne al Comune..." />
+        <input type="text" id="newGenCheckInput" placeholder="Es. 4 transenne / Richiedere permessi..." />
         <button class="icon-btn primary" id="addGenCheckBtn" type="button">+ Aggiungi</button>
       </div>
     </div>
@@ -537,7 +577,7 @@
       <label class="field-label">Checklist di questo punto</label>
       <div class="check-list" id="mChecklist"></div>
       <div class="add-row">
-        <input type="text" id="newCheckInput" placeholder="Nuova voce per questo punto..." />
+        <input type="text" id="newCheckInput" placeholder="Es. 2 transenne / Cartello..." />
         <button class="icon-btn primary" id="addCheckBtn" type="button">+ Aggiungi</button>
       </div>
     </div>
@@ -666,6 +706,7 @@
   let generalChecklistNotes = '';
   let genNotesTimer = null;
   let genNotesDirty = false;
+  let showSingleInSum = false;
   let markersData = [];
   let zonesData = [];
   let mode = 'idle'; // 'idle' | 'marker' | 'label' | 'line' | 'zone' | 'move_marker'
@@ -752,6 +793,36 @@
       area += (lng1 * kx) * (lat2 * ky) - (lng2 * kx) * (lat1 * ky);
     }
     return Math.round(Math.abs(area / 2));
+  }
+
+  // Parsing quantità nelle voci checklist (es. "4 transenne", "transenne x2", "transenne (3)")
+  function parseChecklistQty(rawText) {
+    const clean = String(rawText || '').trim().replace(/\s+/g, ' ');
+    if (!clean) return { qty: 1, label: '', key: '' };
+
+    let qty = 1;
+    let label = clean;
+
+    const leadMatch = clean.match(/^(\d+)\s*(?:[x×*]\s*|\s+)(?![-/°%])(.+)$/i);
+    if (leadMatch) {
+      const n = parseInt(leadMatch[1], 10);
+      if (n > 0 && n < 10000) {
+        qty = n;
+        label = leadMatch[2].trim();
+      }
+    } else {
+      const trailMatch = clean.match(/^(.+?)\s*(?:[x×*]\s*(\d+)|\(\s*(\d+)\s*\)|:\s*(\d+))$/i);
+      if (trailMatch) {
+        const n = parseInt(trailMatch[2] || trailMatch[3] || trailMatch[4], 10);
+        if (n > 0 && n < 10000) {
+          qty = n;
+          label = trailMatch[1].trim();
+        }
+      }
+    }
+
+    const key = label.toLowerCase();
+    return { qty, label, key };
   }
 
   // Parsing checklist generale + note generali
@@ -1111,7 +1182,7 @@
     renderMapObjects(false);
   };
 
-  // General Checklist + Marker Checklists + Notes
+  // General Checklist + Somma voci uguali + Marker Checklists + Notes
   function getAllChecklistCounts() {
     let total = generalChecklist.length;
     let done = generalChecklist.filter(x => x.done).length;
@@ -1134,11 +1205,146 @@
     $('genCheckBadge').textContent = `${done}/${total}`;
   }
 
+  function buildGroupedChecklist() {
+    const mapGroups = new Map();
+
+    const addEntry = (rawText, done, sourceInfo) => {
+      const { qty, label, key } = parseChecklistQty(rawText);
+      if (!key) return;
+      if (!mapGroups.has(key)) {
+        mapGroups.set(key, {
+          key,
+          label,
+          totalQty: 0,
+          doneQty: 0,
+          occurrences: 0,
+          sources: []
+        });
+      }
+      const g = mapGroups.get(key);
+      g.totalQty += qty;
+      if (done) g.doneQty += qty;
+      g.occurrences += 1;
+      g.sources.push({ ...sourceInfo, qty, done: !!done });
+    };
+
+    generalChecklist.forEach((item, idx) => {
+      addEntry(item.text, item.done, {
+        type: 'general',
+        idx,
+        sourceName: 'Generale'
+      });
+    });
+
+    markersData.forEach(m => {
+      if (!Array.isArray(m.checklist)) return;
+      m.checklist.forEach((item, idx) => {
+        addEntry(item.text, item.done, {
+          type: 'marker',
+          markerId: m.id,
+          idx,
+          sourceName: m.title || 'Segnaposto'
+        });
+      });
+    });
+
+    return Array.from(mapGroups.values()).sort((a, b) => {
+      if (b.totalQty !== a.totalQty) return b.totalQty - a.totalQty;
+      return b.occurrences - a.occurrences;
+    });
+  }
+
+  function renderSummedChecklist() {
+    const allGroups = buildGroupedChecklist();
+    const multiGroups = allGroups.filter(g => g.occurrences > 1 || g.totalQty > 1);
+    const visibleGroups = showSingleInSum ? allGroups : multiGroups;
+
+    $('sumToggleModeBtn').textContent = showSingleInSum
+      ? 'Solo sommate (>1)'
+      : `Mostra tutte (${allGroups.length})`;
+
+    const sumBox = $('sumCheckList');
+    if (!allGroups.length) {
+      sumBox.innerHTML = '<div style="font-size:12.5px;color:#64748b;">Aggiungi voci alle checklist per vedere qui il riepilogo sommato.</div>';
+      return;
+    }
+    if (!visibleGroups.length) {
+      sumBox.innerHTML = '<div style="font-size:12.5px;color:#64748b;">Nessuna voce ripetuta o con quantità &gt; 1 al momento. Scrivi voci uguali (es. <em>2 transenne</em> e <em>4 transenne</em>) per vederle sommate qui.</div>';
+      return;
+    }
+
+    sumBox.innerHTML = visibleGroups.map((g, sIdx) => {
+      const allDone = g.doneQty >= g.totalQty;
+      const whereText = g.sources.map(s =>
+        `${escapeHtml(s.sourceName)} (${s.qty}${s.done ? '✓' : ''})`
+      ).join(', ');
+      return `
+        <div class="sum-item ${allDone ? 'done' : ''}">
+          <input type="checkbox" ${allDone ? 'checked' : ''} data-sumidx="${sIdx}" />
+          <div class="sum-item-body">
+            <div class="sum-item-title">
+              <span class="sum-qty">${g.totalQty}×</span>
+              <span>${escapeHtml(g.label)}</span>
+            </div>
+            <div class="sum-item-sub">${whereText}</div>
+          </div>
+          <span class="sum-status">${g.doneQty}/${g.totalQty}</span>
+        </div>
+      `;
+    }).join('');
+
+    sumBox.querySelectorAll('input[type="checkbox"]').forEach((cb, idx) => {
+      const g = visibleGroups[idx];
+      if (g && g.doneQty > 0 && g.doneQty < g.totalQty) {
+        cb.indeterminate = true;
+      }
+      cb.onchange = async () => {
+        const targetGroup = visibleGroups[Number(cb.dataset.sumidx)];
+        if (!targetGroup) return;
+        const nextDone = cb.checked;
+        let genChanged = false;
+        const touchedMarkerIds = new Set();
+
+        targetGroup.sources.forEach(s => {
+          if (s.type === 'general' && generalChecklist[s.idx]) {
+            generalChecklist[s.idx].done = nextDone;
+            genChanged = true;
+          } else if (s.type === 'marker') {
+            const mObj = markersData.find(x => String(x.id) === String(s.markerId));
+            if (mObj && Array.isArray(mObj.checklist) && mObj.checklist[s.idx]) {
+              mObj.checklist[s.idx].done = nextDone;
+              touchedMarkerIds.add(mObj.id);
+            }
+          }
+        });
+
+        renderGeneralChecklist();
+
+        const updates = [];
+        if (genChanged) updates.push(saveGeneralChecklist());
+        touchedMarkerIds.forEach(id => {
+          const mObj = markersData.find(x => String(x.id) === String(id));
+          if (mObj) {
+            updates.push(db.from('markers').update({ checklist: mObj.checklist }).eq('id', mObj.id));
+          }
+        });
+        await Promise.all(updates);
+      };
+    });
+  }
+
+  $('sumToggleModeBtn').onclick = () => {
+    showSingleInSum = !showSingleInSum;
+    renderSummedChecklist();
+  };
+
   function renderGeneralChecklist() {
     const { total, done, genTotal, markerTotal } = getAllChecklistCounts();
     $('genCheckStats').textContent = `${done} completate su ${total} (${genTotal} generali + ${markerTotal} dai segnaposti)`;
     $('genCheckProgress').style.width = total ? `${Math.round((done / total) * 100)}%` : '0%';
     updateGenCheckBadge();
+
+    renderSummedChecklist();
 
     // 1. Voci generali
     const box = $('genCheckList');
