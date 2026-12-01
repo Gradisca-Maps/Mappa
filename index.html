@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mappa Condivisa</title>
+  <title>Mappa Viabilità & Mercatino</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -31,31 +31,48 @@
     .topbar {
       position: absolute; top: 10px; left: 10px; right: 10px; z-index: 1000;
       display: flex; align-items: center; gap: 6px;
-      background: rgba(255,255,255,0.95); backdrop-filter: blur(8px);
-      padding: 8px 10px; border-radius: var(--radius);
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+      padding: 7px 9px; border-radius: var(--radius);
       box-shadow: 0 4px 16px rgba(15,23,42,0.14);
     }
     .map-title-btn {
       flex: 1; min-width: 0; text-align: left; background: none; border: none;
-      font-size: 16px; font-weight: 700; color: var(--text);
+      font-size: 15px; font-weight: 700; color: var(--text);
       padding: 4px 6px; border-radius: 8px; cursor: pointer;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .map-title-btn:active { background: var(--surface); }
     .icon-btn {
       border: 1px solid var(--border); background: var(--bg); color: var(--text);
-      border-radius: 10px; padding: 8px 10px; font-size: 14px; font-weight: 600;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 10px; padding: 7px 9px; font-size: 13px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
       flex-shrink: 0;
     }
     .icon-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .icon-btn:active { transform: scale(0.97); }
+    .icon-btn:active { transform: scale(0.96); }
+    .badge-count {
+      background: #eff6ff; color: var(--primary); border-radius: 999px;
+      padding: 1px 6px; font-size: 11px; font-weight: 800;
+    }
+
+    /* Floating Side Controls */
+    .side-tools {
+      position: absolute; top: 68px; left: 10px; z-index: 998;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .side-btn {
+      width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.95); box-shadow: 0 3px 10px rgba(15,23,42,0.14);
+      font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .side-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .side-btn:active { transform: scale(0.95); }
 
     /* Search Bar */
     .search-box {
-      position: absolute; top: 68px; left: 10px; right: 10px; z-index: 1000;
+      position: absolute; top: 68px; left: 10px; right: 10px; z-index: 1001;
       background: #fff; border-radius: var(--radius); padding: 8px;
-      box-shadow: 0 6px 20px rgba(15,23,42,0.16); display: none;
+      box-shadow: 0 6px 20px rgba(15,23,42,0.18); display: none;
     }
     .search-box.open { display: block; }
     .search-row { display: flex; gap: 6px; }
@@ -72,17 +89,17 @@
 
     /* Mode Banner */
     .mode-banner {
-      position: absolute; top: 68px; left: 10px; right: 10px; z-index: 999;
+      position: absolute; top: 68px; left: 58px; right: 10px; z-index: 999;
       background: #0f172a; color: #fff; border-radius: var(--radius);
-      padding: 10px 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+      padding: 10px 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.28);
       display: none; flex-direction: column; gap: 8px;
     }
     .mode-banner.open { display: flex; }
-    .mode-banner-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 600; }
+    .mode-banner-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; }
     .mode-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .mini-btn {
-      border: none; border-radius: 8px; padding: 7px 11px; font-size: 13px;
-      font-weight: 600; cursor: pointer; background: rgba(255,255,255,0.16); color: #fff;
+      border: none; border-radius: 8px; padding: 7px 10px; font-size: 12px;
+      font-weight: 700; cursor: pointer; background: rgba(255,255,255,0.16); color: #fff;
     }
     .mini-btn.save { background: #16a34a; }
     .mini-btn.cancel { background: #dc2626; }
@@ -90,23 +107,26 @@
 
     /* Bottom Dock */
     .dock {
-      position: absolute; bottom: 16px; left: 10px; right: 10px; z-index: 1000;
-      display: flex; justify-content: center; gap: 8px; pointer-events: none;
+      position: absolute; bottom: 14px; left: 8px; right: 8px; z-index: 1000;
+      display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; pointer-events: none;
     }
     .dock-btn {
       pointer-events: auto; border: none; border-radius: 999px;
-      padding: 12px 15px; font-size: 14px; font-weight: 700;
+      padding: 10px 12px; font-size: 13px; font-weight: 700;
       box-shadow: 0 4px 14px rgba(15,23,42,0.22); cursor: pointer;
-      display: inline-flex; align-items: center; gap: 6px;
+      display: inline-flex; align-items: center; gap: 5px;
       background: #fff; color: var(--text);
     }
     .dock-btn.active-pin { background: #e11d48; color: #fff; }
+    .dock-btn.active-label { background: #9333ea; color: #fff; }
+    .dock-btn.active-line { background: #ea580c; color: #fff; }
     .dock-btn.active-zone { background: #2563eb; color: #fff; }
     .dock-btn:active { transform: scale(0.96); }
 
-    /* Custom Marker */
-    .custom-pin { background: transparent; border: none; }
+    /* Custom Marker & Labels */
+    .custom-pin { background: transparent; border: none; overflow: visible; }
     .pin-wrap {
+      position: relative; width: 36px; height: 44px;
       display: flex; flex-direction: column; align-items: center;
       filter: drop-shadow(0 3px 5px rgba(0,0,0,0.35));
     }
@@ -119,6 +139,39 @@
       width: 0; height: 0; margin-top: -3px;
       border-left: 7px solid transparent; border-right: 7px solid transparent;
       border-top: 10px solid var(--pin-color, #e11d48);
+    }
+    .pin-label {
+      position: absolute; top: 45px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.88); color: #fff;
+      padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700;
+      white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis;
+      border: 1px solid rgba(255,255,255,0.85);
+      pointer-events: none;
+    }
+    .map-text-badge {
+      background: transparent; border: none; overflow: visible;
+    }
+    .text-sign {
+      transform: translate(-50%, -50%);
+      display: inline-block;
+      background: var(--sign-color, #0f172a);
+      color: #fff;
+      font-size: 12px; font-weight: 800; letter-spacing: 0.2px;
+      padding: 5px 10px; border-radius: 8px;
+      border: 2px solid #fff;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .leaflet-tooltip.zone-label {
+      background: rgba(255,255,255,0.92);
+      border: 1.5px solid #0f172a;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
     }
 
     /* Modals / Bottom Sheets */
@@ -158,6 +211,11 @@
     input[type="text"]:focus, textarea:focus { border-color: var(--primary); }
     textarea { min-height: 76px; resize: vertical; }
 
+    .metrics-pill {
+      background: #f1f5f9; border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; font-size: 13px; font-weight: 700; color: #334155;
+    }
+
     /* Pickers */
     .picker-grid { display: flex; flex-wrap: wrap; gap: 8px; }
     .color-dot {
@@ -167,7 +225,7 @@
     .color-dot.selected { border-color: #0f172a; transform: scale(1.12); box-shadow: 0 0 0 2px #fff inset; }
     .icon-chip {
       border: 1.5px solid var(--border); background: var(--surface);
-      border-radius: 10px; padding: 7px 10px; font-size: 18px; cursor: pointer;
+      border-radius: 10px; padding: 6px 9px; font-size: 17px; cursor: pointer;
     }
     .icon-chip.selected { border-color: var(--primary); background: #eff6ff; }
 
@@ -185,6 +243,12 @@
       cursor: pointer; padding: 2px 6px;
     }
     .add-row { display: flex; gap: 6px; }
+    .progress-bar-wrap {
+      height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%; background: #16a34a; width: 0%; transition: width 0.2s;
+    }
 
     /* Photos */
     .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
@@ -213,7 +277,8 @@
       font-size: 15px; font-weight: 700; cursor: pointer;
     }
     .btn-save { background: var(--primary); color: #fff; }
-    .btn-danger { background: #fee2e2; color: var(--danger); flex: 0 0 auto; padding: 12px 16px; }
+    .btn-secondary { background: #f1f5f9; color: var(--text); flex: 0 0 auto; padding: 12px 14px; }
+    .btn-danger { background: #fee2e2; color: var(--danger); flex: 0 0 auto; padding: 12px 14px; }
     .btn:disabled { opacity: 0.55; }
 
     /* Toast & Lightbox */
@@ -236,17 +301,24 @@
 <div id="app">
   <div class="topbar">
     <button class="map-title-btn" id="mapTitleBtn" title="Tocca per rinominare">🗺️ Caricamento...</button>
-    <button class="icon-btn" id="searchToggleBtn" title="Cerca luogo">🔍</button>
-    <button class="icon-btn" id="refreshBtn" title="Aggiorna">🔄</button>
-    <button class="icon-btn" id="newMapBtn" title="Nuova mappa">✨</button>
-    <button class="icon-btn primary" id="shareBtn">🔗 Condividi</button>
+    <button class="icon-btn" id="generalCheckBtn" title="Checklist generale">✅ <span class="badge-count" id="genCheckBadge">0/0</span></button>
+    <button class="icon-btn" id="searchToggleBtn" title="Cerca via o luogo">🔍</button>
+    <button class="icon-btn primary" id="shareBtn" title="Condividi mappa">🔗</button>
+  </div>
+
+  <div class="side-tools">
+    <button class="side-btn" id="satToggleBtn" title="Vista Satellite / Strade">🛰️</button>
+    <button class="side-btn active" id="labelsToggleBtn" title="Mostra/Nascondi etichette">🏷️</button>
+    <button class="side-btn" id="homeBtn" title="Centra su Gradisca di Sedegliano">🏘️</button>
+    <button class="side-btn" id="refreshBtn" title="Aggiorna dati">🔄</button>
+    <button class="side-btn" id="newMapBtn" title="Crea nuova mappa">✨</button>
   </div>
 
   <div class="search-box" id="searchBox">
     <div class="search-row">
-      <input type="text" id="searchInput" placeholder="Cerca città, via o luogo..." />
+      <input type="text" id="searchInput" placeholder="Cerca via o luogo (es. Via San Giorgio, Gradisca)..." />
       <button class="icon-btn primary" id="searchGoBtn">Vai</button>
-      <button class="icon-btn" id="searchCloseBtn">✖</button>
+      <button class="icon-btn" id="searchCloseBtn">✖️</button>
     </div>
     <div class="search-results" id="searchResults"></div>
   </div>
@@ -256,10 +328,10 @@
       <span id="modeText">Modalità attiva</span>
       <button class="mini-btn cancel" id="modeCancelBtn">Annulla</button>
     </div>
-    <div class="mode-actions" id="zoneDrawControls" style="display:none;">
+    <div class="mode-actions" id="drawControls" style="display:none;">
       <div class="picker-grid" id="drawColorPicker"></div>
       <button class="mini-btn" id="undoPointBtn">↩️ Indietro</button>
-      <button class="mini-btn save" id="finishZoneBtn" disabled>✔ Salva Zona</button>
+      <button class="mini-btn save" id="finishDrawBtn" disabled>✔️ Salva</button>
     </div>
   </div>
 
@@ -267,25 +339,46 @@
 
   <div class="dock">
     <button class="dock-btn" id="addPinBtn">📍 Segnaposto</button>
-    <button class="dock-btn" id="drawZoneBtn">🎨 Disegna Zona</button>
+    <button class="dock-btn" id="addLabelBtn">📝 Scritta</button>
+    <button class="dock-btn" id="drawLineBtn">🛣️ Strada</button>
+    <button class="dock-btn" id="drawZoneBtn">🅿️ Zona</button>
     <button class="dock-btn" id="gpsBtn" title="La mia posizione">🎯</button>
   </div>
 </div>
 
-<!-- Marker Modal -->
+<!-- General Checklist Modal -->
+<div class="backdrop" id="genCheckBackdrop">
+  <div class="sheet">
+    <div class="sheet-header">
+      <h2 class="sheet-title">✅ Checklist Generale</h2>
+      <button class="close-x" id="closeGenCheckModal">✖️</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <div style="font-size:13px;font-weight:700;color:var(--muted);" id="genCheckStats">0 completate su 0</div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="genCheckProgress"></div></div>
+    </div>
+    <div class="check-list" id="genCheckList"></div>
+    <div class="add-row">
+      <input type="text" id="newGenCheckInput" placeholder="Es. Richiedere transenne al Comune..." />
+      <button class="icon-btn primary" id="addGenCheckBtn" type="button">+ Aggiungi</button>
+    </div>
+  </div>
+</div>
+
+<!-- Marker / Text Label Modal -->
 <div class="backdrop" id="markerBackdrop">
   <div class="sheet">
     <div class="sheet-header">
       <h2 class="sheet-title" id="markerModalHeading">Segnaposto</h2>
-      <button class="close-x" id="closeMarkerModal">✖</button>
+      <button class="close-x" id="closeMarkerModal">✖️</button>
     </div>
 
     <div>
-      <label class="field-label">Titolo</label>
-      <input type="text" id="mTitle" placeholder="Es. Punto di ritrovo" />
+      <label class="field-label" id="mTitleLabel">Titolo (visibile sulla mappa)</label>
+      <input type="text" id="mTitle" placeholder="Es. Parcheggio A / Senso unico" />
     </div>
 
-    <div>
+    <div id="mIconSection">
       <label class="field-label">Icona</label>
       <div class="picker-grid" id="mIconPicker"></div>
     </div>
@@ -296,21 +389,21 @@
     </div>
 
     <div>
-      <label class="field-label">Note</label>
-      <textarea id="mNotes" placeholder="Scrivi appunti o dettagli..."></textarea>
+      <label class="field-label">Note e orari</label>
+      <textarea id="mNotes" placeholder="Es. Chiuso dalle 07:00 alle 19:00, servono 4 transenne..."></textarea>
     </div>
 
     <div>
-      <label class="field-label">Checklist</label>
+      <label class="field-label">Checklist di questo punto</label>
       <div class="check-list" id="mChecklist"></div>
       <div class="add-row">
-        <input type="text" id="newCheckInput" placeholder="Nuova voce da fare..." />
+        <input type="text" id="newCheckInput" placeholder="Nuova voce per questo punto..." />
         <button class="icon-btn primary" id="addCheckBtn" type="button">+ Aggiungi</button>
       </div>
     </div>
 
     <div>
-      <label class="field-label">Foto</label>
+      <label class="field-label">Foto del punto</label>
       <label class="upload-btn">
         📷 Scatta o scegli foto
         <input type="file" id="photoInput" accept="image/*" multiple hidden />
@@ -319,30 +412,36 @@
     </div>
 
     <div class="sheet-footer">
-      <button class="btn btn-danger" id="deleteMarkerBtn" style="display:none;">🗑️ Elimina</button>
-      <button class="btn btn-save" id="saveMarkerBtn">Salva Segnaposto</button>
+      <button class="btn btn-danger" id="deleteMarkerBtn" style="display:none;">🗑️</button>
+      <button class="btn btn-secondary" id="moveMarkerBtn" style="display:none;" title="Sposta sulla mappa">↔️ Sposta</button>
+      <button class="btn btn-save" id="saveMarkerBtn">Salva</button>
     </div>
   </div>
 </div>
 
-<!-- Zone Modal -->
+<!-- Zone / Road Line Modal -->
 <div class="backdrop" id="zoneBackdrop">
   <div class="sheet">
     <div class="sheet-header">
-      <h2 class="sheet-title" id="zoneModalHeading">Zona colorata</h2>
-      <button class="close-x" id="closeZoneModal">✖</button>
+      <h2 class="sheet-title" id="zoneModalHeading">Zona / Area</h2>
+      <button class="close-x" id="closeZoneModal">✖️</button>
     </div>
+    <div class="metrics-pill" id="zoneMetrics"></div>
     <div>
-      <label class="field-label">Nome zona</label>
-      <input type="text" id="zName" placeholder="Es. Area A, Parcheggio, Settore 1..." />
+      <label class="field-label" id="zNameLabel">Nome (visibile sulla mappa)</label>
+      <input type="text" id="zName" placeholder="Es. Parcheggio Visitatori / Chiusura Via Roma..." />
     </div>
     <div>
       <label class="field-label">Colore</label>
       <div class="picker-grid" id="zColorPicker"></div>
     </div>
+    <div>
+      <label class="field-label">Note / Orari / Capienza</label>
+      <textarea id="zNotes" placeholder="Es. Accesso solo residenti, ~30 posti auto, presidio volontari..."></textarea>
+    </div>
     <div class="sheet-footer">
       <button class="btn btn-danger" id="deleteZoneBtn" style="display:none;">🗑️ Elimina</button>
-      <button class="btn btn-save" id="saveZoneBtn">Salva Zona</button>
+      <button class="btn btn-save" id="saveZoneBtn">Salva</button>
     </div>
   </div>
 </div>
@@ -357,50 +456,74 @@
   const SUPABASE_KEY = 'sb_publishable_gcHEYMXm8BYjOhJ14ttJnA_MLsW5gWh';
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+  // Centro predefinito: Gradisca di Sedegliano (UD)
+  const GRADISCA_CENTER = [46.0011, 12.9644];
+  const GRADISCA_ZOOM = 16;
+
   const COLORS = [
-    '#e11d48', '#2563eb', '#16a34a', '#ea580c',
-    '#9333ea', '#ca8a04', '#0891b2', '#334155'
+    '#e11d48', // Rosso (Chiusura / Divieto)
+    '#2563eb', // Blu (Senso unico / Deviazione)
+    '#16a34a', // Verde (Parcheggio / Pedonale)
+    '#ea580c', // Arancione (Attenzione / Divieto sosta)
+    '#9333ea', // Viola (Bancarelle / Mercatino)
+    '#ca8a04', // Giallo ocra
+    '#0891b2', // Turchese (Emergenze)
+    '#0f172a'  // Scuro
   ];
+
   const ICONS = {
-    pin:    { emoji: '📍', label: 'Punto' },
-    star:   { emoji: '⭐', label: 'Stella' },
-    home:   { emoji: '🏠', label: 'Casa' },
-    flag:   { emoji: '🚩', label: 'Tappa' },
-    alert:  { emoji: '⚠️', label: 'Avviso' },
-    info:   { emoji: 'ℹ️', label: 'Info' },
-    camera: { emoji: '📷', label: 'Foto' },
-    check:  { emoji: '✅', label: 'Fatto' }
+    parking: { emoji: '🅿️', label: 'Parcheggio' },
+    stop:    { emoji: '⛔', label: 'Strada chiusa' },
+    cone:    { emoji: '🚧', label: 'Transenna' },
+    right:   { emoji: '➡️', label: 'Senso unico dx' },
+    left:    { emoji: '⬅️', label: 'Senso unico sx' },
+    up:      { emoji: '⬆️', label: 'Senso unico su' },
+    down:    { emoji: '⬇️', label: 'Senso unico giù' },
+    market:  { emoji: '🎪', label: 'Mercatino' },
+    medic:   { emoji: '🚑', label: 'Emergenze' },
+    walk:    { emoji: '🚶', label: 'Area pedonale' },
+    alert:   { emoji: '⚠️', label: 'Attenzione' },
+    pin:     { emoji: '📍', label: 'Punto' }
   };
 
   let currentMapId = null;
-  let mapTitle = 'La mia mappa';
+  let mapTitle = 'Mercatino Gradisca';
+  let generalChecklist = [];
   let markersData = [];
   let zonesData = [];
-  let mode = 'idle'; // 'idle' | 'marker' | 'zone'
+  let mode = 'idle'; // 'idle' | 'marker' | 'label' | 'line' | 'zone' | 'move_marker'
+  let movingMarkerId = null;
+  let showLabels = true;
+  let isSatellite = false;
   let firstFitDone = false;
 
-  // Drawing zone state
+  // Drawing state
   let drawPoints = [];
-  let drawColor = COLORS[1];
+  let drawColor = COLORS[2];
   let drawPreviewGroup = null;
 
-  // Editing drafts
+  // Drafts
   let markerDraft = null;
   let zoneDraft = null;
 
-  // Init Leaflet map
-  const map = L.map('map', { zoomControl: false }).setView([42.5, 12.5], 6);
+  // Init Leaflet map directly on Gradisca di Sedegliano
+  const map = L.map('map', { zoomControl: false }).setView(GRADISCA_CENTER, GRADISCA_ZOOM);
   L.control.zoom({ position: 'topright' }).addTo(map);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+
+  const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; OpenStreetMap'
   }).addTo(map);
+
+  const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{x}/{y}', {
+    maxZoom: 19,
+    attribution: '&copy; Esri'
+  });
 
   const zonesLayer = L.layerGroup().addTo(map);
   const markersLayer = L.layerGroup().addTo(map);
   drawPreviewGroup = L.layerGroup().addTo(map);
 
-  // Helpers
   const $ = (id) => document.getElementById(id);
   let toastTimer = null;
   function showToast(msg) {
@@ -422,20 +545,55 @@
     return out;
   }
 
-  function createPinIcon(color, iconKey) {
+  // Geometry metrics
+  function calcLineMeters(coords) {
+    if (!Array.isArray(coords) || coords.length < 2) return 0;
+    let total = 0;
+    for (let i = 1; i < coords.length; i++) {
+      total += map.distance(coords[i - 1], coords[i]);
+    }
+    return Math.round(total);
+  }
+  function calcPolygonAreaM2(coords) {
+    if (!Array.isArray(coords) || coords.length < 3) return 0;
+    const lat0 = coords[0][0] * Math.PI / 180;
+    const kx = 111320 * Math.cos(lat0);
+    const ky = 111320;
+    let area = 0;
+    for (let i = 0; i < coords.length; i++) {
+      const [lat1, lng1] = coords[i];
+      const [lat2, lng2] = coords[(i + 1) % coords.length];
+      area += (lng1 * kx) * (lat2 * ky) - (lng2 * kx) * (lat1 * ky);
+    }
+    return Math.round(Math.abs(area / 2));
+  }
+
+  function createPinIcon(color, iconKey, title) {
+    if (iconKey === 'label') {
+      return L.divIcon({
+        className: 'map-text-badge',
+        html: <div class="text-sign" style="--sign-color:${escapeHtml(color || '#0f172a')}">${escapeHtml(title || 'Scritta')}</div>,
+        iconSize: [0, 0],
+        iconAnchor: [0, 0]
+      });
+    }
     const emoji = (ICONS[iconKey] || ICONS.pin).emoji;
+    const labelHtml = (showLabels && title)
+      ? <div class="pin-label">${escapeHtml(title)}</div>
+      : '';
     return L.divIcon({
       className: 'custom-pin',
       html: `<div class="pin-wrap" style="--pin-color:${escapeHtml(color)}">
                <div class="pin-circle">${emoji}</div>
                <div class="pin-tip"></div>
+               ${labelHtml}
              </div>`,
       iconSize: [36, 44],
       iconAnchor: [18, 44]
     });
   }
 
-  // Load or init Map ID
+  // Session init
   async function initMapSession(forcedId) {
     const params = new URLSearchParams(window.location.search);
     let id = forcedId || params.get('map') || localStorage.getItem('last_map_id');
@@ -454,24 +612,35 @@
     const { data, error } = await db.from('maps').select('*').eq('id', currentMapId).maybeSingle();
     if (error) { showToast('Errore connessione database'); console.error(error); return; }
     if (!data) {
-      const { error: insErr } = await db.from('maps').insert({ id: currentMapId, title: 'La mia mappa' });
+      const { error: insErr } = await db.from('maps').insert({
+        id: currentMapId,
+        title: 'Mercatino Gradisca',
+        checklist: []
+      });
       if (insErr) console.error(insErr);
-      mapTitle = 'La mia mappa';
+      mapTitle = 'Mercatino Gradisca';
+      generalChecklist = [];
     } else {
-      mapTitle = data.title || 'La mia mappa';
+      mapTitle = data.title || 'Mercatino Gradisca';
+      generalChecklist = Array.isArray(data.checklist) ? data.checklist : [];
     }
     $('mapTitleBtn').textContent = '🗺️ ' + mapTitle;
+    updateGenCheckBadge();
   }
 
   async function loadAllData(fit = false) {
     const [{ data: mRow }, { data: ms, error: mErr }, { data: zs, error: zErr }] = await Promise.all([
-      db.from('maps').select('title').eq('id', currentMapId).maybeSingle(),
+      db.from('maps').select('title, checklist').eq('id', currentMapId).maybeSingle(),
       db.from('markers').select('*').eq('map_id', currentMapId).order('created_at', { ascending: true }),
       db.from('zones').select('*').eq('map_id', currentMapId).order('created_at', { ascending: true })
     ]);
-    if (mRow && mRow.title) {
-      mapTitle = mRow.title;
-      $('mapTitleBtn').textContent = '🗺️ ' + mapTitle;
+    if (mRow) {
+      if (mRow.title) {
+        mapTitle = mRow.title;
+        $('mapTitleBtn').textContent = '🗺️ ' + mapTitle;
+      }
+      generalChecklist = Array.isArray(mRow.checklist) ? mRow.checklist : [];
+      updateGenCheckBadge();
     }
     if (mErr || zErr) { showToast('Errore nel caricamento'); return; }
     markersData = ms || [];
@@ -486,31 +655,51 @@
     const bounds = L.latLngBounds();
 
     zonesData.forEach(z => {
-      if (!Array.isArray(z.coordinates) || z.coordinates.length < 3) return;
-      const poly = L.polygon(z.coordinates, {
-        color: z.color || '#2563eb',
-        fillColor: z.color || '#2563eb',
-        fillOpacity: 0.32,
-        weight: 2.5
-      }).addTo(zonesLayer);
+      if (!Array.isArray(z.coordinates)) return;
+      const isLine = z.kind === 'line' || z.coordinates.length === 2;
+      if (isLine && z.coordinates.length < 2) return;
+      if (!isLine && z.coordinates.length < 3) return;
 
-      if (z.name) {
-        poly.bindTooltip(escapeHtml(z.name), { sticky: true });
+      let layer;
+      if (isLine) {
+        layer = L.polyline(z.coordinates, {
+          color: z.color || '#ea580c',
+          weight: 7,
+          opacity: 0.9
+        }).addTo(zonesLayer);
+      } else {
+        layer = L.polygon(z.coordinates, {
+          color: z.color || '#16a34a',
+          fillColor: z.color || '#16a34a',
+          fillOpacity: 0.30,
+          weight: 2.5
+        }).addTo(zonesLayer);
       }
-      poly.on('click', (e) => {
+
+      if (z.name && showLabels) {
+        layer.bindTooltip(escapeHtml(z.name), {
+          permanent: true,
+          direction: 'center',
+          className: 'zone-label'
+        });
+      } else if (z.name) {
+        layer.bindTooltip(escapeHtml(z.name), { sticky: true });
+      }
+
+      layer.on('click', (e) => {
         if (mode !== 'idle') return;
         L.DomEvent.stopPropagation(e);
         openZoneModal(z);
       });
-      bounds.extend(poly.getBounds());
+      bounds.extend(layer.getBounds());
     });
 
     markersData.forEach(m => {
       const marker = L.marker([m.lat, m.lng], {
-        icon: createPinIcon(m.color || '#e11d48', m.icon || 'pin')
+        icon: createPinIcon(m.color || '#e11d48', m.icon || 'pin', m.title)
       }).addTo(markersLayer);
 
-      if (m.title) {
+      if (m.title && !showLabels && m.icon !== 'label') {
         marker.bindTooltip(escapeHtml(m.title), { direction: 'top', offset: [0, -38] });
       }
       marker.on('click', (e) => {
@@ -522,26 +711,112 @@
     });
 
     if (fitBounds && bounds.isValid()) {
-      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 17 });
     }
   }
 
-  // Modes
+  // General Checklist
+  function updateGenCheckBadge() {
+    const total = generalChecklist.length;
+    const done = generalChecklist.filter(x => x.done).length;
+    $('genCheckBadge').textContent = ${done}/${total};
+  }
+
+  function renderGeneralChecklist() {
+    const total = generalChecklist.length;
+    const done = generalChecklist.filter(x => x.done).length;
+    $('genCheckStats').textContent = ${done} completate su ${total};
+    $('genCheckProgress').style.width = total ? ${Math.round((done / total) * 100)}% : '0%';
+    updateGenCheckBadge();
+
+    const box = $('genCheckList');
+    if (!total) {
+      box.innerHTML = '<div style="font-size:13px;color:#94a3b8;">Nessuna voce ancora inserita. Aggiungi i compiti generali del mercatino!</div>';
+      return;
+    }
+    box.innerHTML = generalChecklist.map((item, idx) => `
+      <div class="check-item ${item.done ? 'done' : ''}">
+        <input type="checkbox" ${item.done ? 'checked' : ''} data-gidx="${idx}" />
+        <span>${escapeHtml(item.text)}</span>
+        <button type="button" class="check-del" data-gdel="${idx}">×</button>
+      </div>
+    `).join('');
+
+    box.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+      cb.onchange = async () => {
+        generalChecklist[cb.dataset.gidx].done = cb.checked;
+        renderGeneralChecklist();
+        await saveGeneralChecklist();
+      };
+    });
+    box.querySelectorAll('.check-del').forEach(btn => {
+      btn.onclick = async () => {
+        generalChecklist.splice(Number(btn.dataset.gdel), 1);
+        renderGeneralChecklist();
+        await saveGeneralChecklist();
+      };
+    });
+  }
+
+  async function saveGeneralChecklist() {
+    const { error } = await db.from('maps').update({ checklist: generalChecklist }).eq('id', currentMapId);
+    if (error) {
+      console.error(error);
+      showToast('Errore salvataggio checklist');
+    }
+  }
+
+  async function addGeneralCheckItem() {
+    const text = $('newGenCheckInput').value.trim();
+    if (!text) return;
+    generalChecklist.push({ id: Date.now() + Math.random(), text, done: false });
+    $('newGenCheckInput').value = '';
+    renderGeneralChecklist();
+    await saveGeneralChecklist();
+  }
+
+  $('generalCheckBtn').onclick = () => {
+    renderGeneralChecklist();
+    $('genCheckBackdrop').classList.add('open');
+  };
+  $('closeGenCheckModal').onclick = () => $('genCheckBackdrop').classList.remove('open');
+  $('addGenCheckBtn').onclick = addGeneralCheckItem;
+  $('newGenCheckInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); addGeneralCheckItem(); }
+  });
+
+  // Drawing / Placement Modes
   function setMode(newMode) {
     mode = newMode;
     $('addPinBtn').classList.toggle('active-pin', mode === 'marker');
+    $('addLabelBtn').classList.toggle('active-label', mode === 'label');
+    $('drawLineBtn').classList.toggle('active-line', mode === 'line');
     $('drawZoneBtn').classList.toggle('active-zone', mode === 'zone');
-    $('zoneDrawControls').style.display = mode === 'zone' ? 'flex' : 'none';
+    $('drawControls').style.display = (mode === 'zone' || mode === 'line') ? 'flex' : 'none';
 
     if (mode === 'idle') {
       $('modeBanner').classList.remove('open');
       drawPoints = [];
+      movingMarkerId = null;
       drawPreviewGroup.clearLayers();
     } else if (mode === 'marker') {
       $('modeText').textContent = '📍 Tocca la mappa per mettere il segnaposto';
       $('modeBanner').classList.add('open');
+    } else if (mode === 'label') {
+      $('modeText').textContent = '📝 Tocca la mappa dove vuoi mettere la scritta';
+      $('modeBanner').classList.add('open');
+    } else if (mode === 'move_marker') {
+      $('modeText').textContent = '↔️ Tocca il nuovo punto sulla mappa per spostarlo';
+      $('modeBanner').classList.add('open');
+    } else if (mode === 'line') {
+      drawPoints = [];
+      drawColor = COLORS[0];
+      renderDrawColorPicker();
+      updateDrawPreview();
+      $('modeBanner').classList.add('open');
     } else if (mode === 'zone') {
       drawPoints = [];
+      drawColor = COLORS[2];
       renderDrawColorPicker();
       updateDrawPreview();
       $('modeBanner').classList.add('open');
@@ -550,7 +825,7 @@
 
   function renderDrawColorPicker() {
     $('drawColorPicker').innerHTML = COLORS.map(c =>
-      `<div class="color-dot ${c === drawColor ? 'selected' : ''}" style="background:${c};width:26px;height:26px;" data-color="${c}"></div>`
+      <div class="color-dot ${c === drawColor ? 'selected' : ''}" style="background:${c};width:24px;height:24px;" data-color="${c}"></div>
     ).join('');
     $('drawColorPicker').querySelectorAll('.color-dot').forEach(el => {
       el.onclick = () => {
@@ -563,14 +838,22 @@
 
   function updateDrawPreview() {
     drawPreviewGroup.clearLayers();
-    $('modeText').textContent = `🎨 Tocca per aggiungere vertici (${drawPoints.length} punti)`;
-    $('finishZoneBtn').disabled = drawPoints.length < 3;
+    const isLine = mode === 'line';
+    const minPts = isLine ? 2 : 3;
+    if (isLine) {
+      const len = calcLineMeters(drawPoints);
+      $('modeText').textContent = 🛣️ Tocca la strada (${drawPoints.length} punti • ${len} m);
+    } else {
+      const area = calcPolygonAreaM2(drawPoints);
+      $('modeText').textContent = 🅿️ Tocca i bordi dell'area (${drawPoints.length} punti${area ? ' • ' + area + ' m²' : ''});
+    }
+    $('finishDrawBtn').disabled = drawPoints.length < minPts;
     $('undoPointBtn').disabled = drawPoints.length === 0;
 
     if (drawPoints.length >= 2) {
-      L.polyline(drawPoints, { color: drawColor, weight: 3, dashArray: '6,6' }).addTo(drawPreviewGroup);
+      L.polyline(drawPoints, { color: drawColor, weight: isLine ? 7 : 3, dashArray: isLine ? null : '6,6' }).addTo(drawPreviewGroup);
     }
-    if (drawPoints.length >= 3) {
+    if (!isLine && drawPoints.length >= 3) {
       L.polygon(drawPoints, { color: drawColor, fillColor: drawColor, fillOpacity: 0.28, weight: 2 }).addTo(drawPreviewGroup);
     }
     drawPoints.forEach(pt => {
@@ -578,56 +861,77 @@
     });
   }
 
-  map.on('click', (e) => {
+  map.on('click', async (e) => {
     if (mode === 'marker') {
       const latlng = e.latlng;
       setMode('idle');
       openMarkerModal({
-        id: null,
-        lat: latlng.lat,
-        lng: latlng.lng,
-        title: '',
-        icon: 'pin',
-        color: COLORS[0],
-        notes: '',
-        checklist: [],
-        photos: []
+        id: null, lat: latlng.lat, lng: latlng.lng,
+        title: '', icon: 'parking', color: COLORS[2],
+        notes: '', checklist: [], photos: []
       });
-    } else if (mode === 'zone') {
+    } else if (mode === 'label') {
+      const latlng = e.latlng;
+      setMode('idle');
+      openMarkerModal({
+        id: null, lat: latlng.lat, lng: latlng.lng,
+        title: '', icon: 'label', color: COLORS[7],
+        notes: '', checklist: [], photos: []
+      });
+    } else if (mode === 'move_marker' && movingMarkerId) {
+      const targetId = movingMarkerId;
+      const latlng = e.latlng;
+      setMode('idle');
+      const { error } = await db.from('markers').update({ lat: latlng.lat, lng: latlng.lng }).eq('id', targetId);
+      if (error) { alert('Errore spostamento: ' + error.message); return; }
+      await loadAllData(false);
+      showToast('Posizione aggiornata!');
+    } else if (mode === 'zone' || mode === 'line') {
       drawPoints.push([e.latlng.lat, e.latlng.lng]);
       updateDrawPreview();
     }
   });
 
   $('addPinBtn').onclick = () => setMode(mode === 'marker' ? 'idle' : 'marker');
+  $('addLabelBtn').onclick = () => setMode(mode === 'label' ? 'idle' : 'label');
+  $('drawLineBtn').onclick = () => setMode(mode === 'line' ? 'idle' : 'line');
   $('drawZoneBtn').onclick = () => setMode(mode === 'zone' ? 'idle' : 'zone');
   $('modeCancelBtn').onclick = () => setMode('idle');
   $('undoPointBtn').onclick = () => { drawPoints.pop(); updateDrawPreview(); };
-  $('finishZoneBtn').onclick = () => {
+  $('finishDrawBtn').onclick = () => {
     const pts = drawPoints.slice();
     const col = drawColor;
+    const kind = mode === 'line' ? 'line' : 'polygon';
     setMode('idle');
-    openZoneModal({ id: null, name: '', color: col, coordinates: pts });
+    openZoneModal({ id: null, name: '', color: col, coordinates: pts, kind, notes: '' });
   };
 
-  // Marker Modal
+  // Marker / Label Modal
   function openMarkerModal(m) {
     markerDraft = {
       id: m.id || null,
       lat: m.lat,
       lng: m.lng,
       title: m.title || '',
-      icon: m.icon || 'pin',
+      icon: m.icon || 'parking',
       color: m.color || COLORS[0],
       notes: m.notes || '',
       checklist: Array.isArray(m.checklist) ? JSON.parse(JSON.stringify(m.checklist)) : [],
       photos: Array.isArray(m.photos) ? JSON.parse(JSON.stringify(m.photos)) : []
     };
-    $('markerModalHeading').textContent = markerDraft.id ? 'Modifica segnaposto' : 'Nuovo segnaposto';
+    const isLabel = markerDraft.icon === 'label';
+    $('markerModalHeading').textContent = isLabel
+      ? (markerDraft.id ? 'Modifica scritta' : 'Nuova scritta sulla mappa')
+      : (markerDraft.id ? 'Modifica segnaposto' : 'Nuovo segnaposto');
+    $('mTitleLabel').textContent = isLabel ? 'Testo da mostrare sulla mappa' : 'Titolo (visibile sotto il segnaposto)';
+    $('mTitle').placeholder = isLabel ? 'Es. SENSO UNICO / CHIUSO 7-19' : 'Es. Parcheggio A / Transenna';
+    $('mIconSection').style.display = isLabel ? 'none' : 'block';
+
     $('mTitle').value = markerDraft.title;
     $('mNotes').value = markerDraft.notes;
     $('newCheckInput').value = '';
     $('deleteMarkerBtn').style.display = markerDraft.id ? 'block' : 'none';
+    $('moveMarkerBtn').style.display = markerDraft.id ? 'block' : 'none';
     renderMarkerPickers();
     renderChecklist();
     renderPhotos();
@@ -636,14 +940,14 @@
 
   function renderMarkerPickers() {
     $('mIconPicker').innerHTML = Object.entries(ICONS).map(([key, val]) =>
-      `<button type="button" class="icon-chip ${markerDraft.icon === key ? 'selected' : ''}" data-icon="${key}" title="${val.label}">${val.emoji}</button>`
+      <button type="button" class="icon-chip ${markerDraft.icon === key ? 'selected' : ''}" data-icon="${key}" title="${val.label}">${val.emoji}</button>
     ).join('');
     $('mIconPicker').querySelectorAll('.icon-chip').forEach(el => {
       el.onclick = () => { markerDraft.icon = el.dataset.icon; renderMarkerPickers(); };
     });
 
     $('mColorPicker').innerHTML = COLORS.map(c =>
-      `<div class="color-dot ${markerDraft.color === c ? 'selected' : ''}" style="background:${c}" data-color="${c}"></div>`
+      <div class="color-dot ${markerDraft.color === c ? 'selected' : ''}" style="background:${c}" data-color="${c}"></div>
     ).join('');
     $('mColorPicker').querySelectorAll('.color-dot').forEach(el => {
       el.onclick = () => { markerDraft.color = el.dataset.color; renderMarkerPickers(); };
@@ -744,7 +1048,7 @@
     try {
       for (const f of files) {
         const blob = await compressImage(f);
-        const path = `${currentMapId}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.jpg`;
+        const path = ${currentMapId}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.jpg;
         const { error } = await db.storage.from('map-photos').upload(path, blob, { contentType: 'image/jpeg' });
         if (error) throw error;
         const { data } = db.storage.from('map-photos').getPublicUrl(path);
@@ -763,11 +1067,12 @@
 
   $('saveMarkerBtn').onclick = async () => {
     $('saveMarkerBtn').disabled = true;
+    const defaultTitle = markerDraft.icon === 'label' ? 'Scritta' : 'Segnaposto';
     const payload = {
       map_id: currentMapId,
       lat: markerDraft.lat,
       lng: markerDraft.lng,
-      title: $('mTitle').value.trim() || 'Segnaposto',
+      title: $('mTitle').value.trim() || defaultTitle,
       icon: markerDraft.icon,
       color: markerDraft.color,
       notes: $('mNotes').value,
@@ -784,32 +1089,58 @@
     if (err) { alert('Errore salvataggio: ' + err.message); return; }
     $('markerBackdrop').classList.remove('open');
     await loadAllData(false);
-    showToast('Segnaposto salvato!');
+    showToast('Salvato!');
+  };
+
+  $('moveMarkerBtn').onclick = () => {
+    if (!markerDraft.id) return;
+    const id = markerDraft.id;
+    $('markerBackdrop').classList.remove('open');
+    movingMarkerId = id;
+    setMode('move_marker');
   };
 
   $('deleteMarkerBtn').onclick = async () => {
-    if (!markerDraft.id || !confirm('Eliminare questo segnaposto?')) return;
+    if (!markerDraft.id || !confirm('Eliminare questo elemento?')) return;
     const paths = (markerDraft.photos || []).map(p => p.path).filter(Boolean);
     if (paths.length) await db.storage.from('map-photos').remove(paths);
     const { error } = await db.from('markers').delete().eq('id', markerDraft.id);
     if (error) { alert('Errore eliminazione: ' + error.message); return; }
     $('markerBackdrop').classList.remove('open');
     await loadAllData(false);
-    showToast('Segnaposto eliminato');
+    showToast('Eliminato');
   };
 
   $('closeMarkerModal').onclick = () => $('markerBackdrop').classList.remove('open');
 
-  // Zone Modal
+  // Zone / Line Modal
   function openZoneModal(z) {
+    const isLine = z.kind === 'line' || (Array.isArray(z.coordinates) && z.coordinates.length === 2);
     zoneDraft = {
       id: z.id || null,
       name: z.name || '',
-      color: z.color || COLORS[1],
-      coordinates: z.coordinates
+      color: z.color || (isLine ? COLORS[0] : COLORS[2]),
+      coordinates: z.coordinates,
+      kind: isLine ? 'line' : 'polygon',
+      notes: z.notes || ''
     };
-    $('zoneModalHeading').textContent = zoneDraft.id ? 'Modifica zona' : 'Nuova zona colorata';
+    $('zoneModalHeading').textContent = isLine
+      ? (zoneDraft.id ? 'Modifica tratto strada' : 'Nuovo tratto viabilità')
+      : (zoneDraft.id ? 'Modifica area' : 'Nuova zona / parcheggio');
+
+    if (isLine) {
+      const m = calcLineMeters(zoneDraft.coordinates);
+      $('zoneMetrics').textContent = 📏 Lunghezza tratto: ~${m} metri;
+      $('zName').placeholder = 'Es. Via chiusa 7-19 / Senso unico...';
+    } else {
+      const area = calcPolygonAreaM2(zoneDraft.coordinates);
+      const cars = Math.max(1, Math.floor(area / 25));
+      $('zoneMetrics').textContent = 📐 Superficie: ~${area} m² (stima parcheggio: ~${cars} auto);
+      $('zName').placeholder = 'Es. Parcheggio A / Area Bancarelle...';
+    }
+
     $('zName').value = zoneDraft.name;
+    $('zNotes').value = zoneDraft.notes;
     $('deleteZoneBtn').style.display = zoneDraft.id ? 'block' : 'none';
     renderZoneColors();
     $('zoneBackdrop').classList.add('open');
@@ -817,7 +1148,7 @@
 
   function renderZoneColors() {
     $('zColorPicker').innerHTML = COLORS.map(c =>
-      `<div class="color-dot ${zoneDraft.color === c ? 'selected' : ''}" style="background:${c}" data-color="${c}"></div>`
+      <div class="color-dot ${zoneDraft.color === c ? 'selected' : ''}" style="background:${c}" data-color="${c}"></div>
     ).join('');
     $('zColorPicker').querySelectorAll('.color-dot').forEach(el => {
       el.onclick = () => { zoneDraft.color = el.dataset.color; renderZoneColors(); };
@@ -828,9 +1159,11 @@
     $('saveZoneBtn').disabled = true;
     const payload = {
       map_id: currentMapId,
-      name: $('zName').value.trim() || 'Zona',
+      name: $('zName').value.trim() || (zoneDraft.kind === 'line' ? 'Tratto strada' : 'Zona'),
       color: zoneDraft.color,
-      coordinates: zoneDraft.coordinates
+      coordinates: zoneDraft.coordinates,
+      kind: zoneDraft.kind,
+      notes: $('zNotes').value
     };
     let err;
     if (zoneDraft.id) {
@@ -839,29 +1172,55 @@
       ({ error: err } = await db.from('zones').insert(payload));
     }
     $('saveZoneBtn').disabled = false;
-    if (err) { alert('Errore salvataggio zona: ' + err.message); return; }
+    if (err) { alert('Errore salvataggio: ' + err.message); return; }
     $('zoneBackdrop').classList.remove('open');
     await loadAllData(false);
-    showToast('Zona salvata!');
+    showToast('Salvato!');
   };
 
   $('deleteZoneBtn').onclick = async () => {
-    if (!zoneDraft.id || !confirm('Eliminare questa zona?')) return;
+    if (!zoneDraft.id || !confirm('Eliminare questo elemento?')) return;
     const { error } = await db.from('zones').delete().eq('id', zoneDraft.id);
     if (error) { alert('Errore eliminazione: ' + error.message); return; }
     $('zoneBackdrop').classList.remove('open');
     await loadAllData(false);
-    showToast('Zona eliminata');
+    showToast('Eliminato');
   };
 
   $('closeZoneModal').onclick = () => $('zoneBackdrop').classList.remove('open');
   $('lightbox').onclick = () => $('lightbox').classList.remove('open');
 
-  // Top bar actions
+  // Side tools & Topbar actions
+  $('satToggleBtn').onclick = () => {
+    isSatellite = !isSatellite;
+    if (isSatellite) {
+      map.removeLayer(osmLayer);
+      satLayer.addTo(map);
+      showToast('Vista Satellite attiva');
+    } else {
+      map.removeLayer(satLayer);
+      osmLayer.addTo(map);
+      showToast('Vista Stradale attiva');
+    }
+    $('satToggleBtn').classList.toggle('active', isSatellite);
+  };
+
+  $('labelsToggleBtn').onclick = () => {
+    showLabels = !showLabels;
+    $('labelsToggleBtn').classList.toggle('active', showLabels);
+    renderMapObjects(false);
+    showToast(showLabels ? 'Etichette visibili' : 'Etichette nascoste');
+  };
+
+  $('homeBtn').onclick = () => {
+    map.setView(GRADISCA_CENTER, GRADISCA_ZOOM);
+    showToast('Gradisca di Sedegliano');
+  };
+
   $('mapTitleBtn').onclick = async () => {
     const next = prompt('Nome della mappa:', mapTitle);
     if (next === null) return;
-    const clean = next.trim() || 'La mia mappa';
+    const clean = next.trim() || 'Mercatino Gradisca';
     const { error } = await db.from('maps').update({ title: clean }).eq('id', currentMapId);
     if (error) { showToast('Errore rinomina'); return; }
     mapTitle = clean;
@@ -878,6 +1237,7 @@
   $('newMapBtn').onclick = async () => {
     if (!confirm('Vuoi creare una nuova mappa vuota? (La mappa attuale resta salvata al suo link)')) return;
     firstFitDone = false;
+    map.setView(GRADISCA_CENTER, GRADISCA_ZOOM);
     await initMapSession(randomMapId());
     showToast('Nuova mappa pronta!');
   };
@@ -888,7 +1248,7 @@
       try {
         await navigator.share({
           title: mapTitle,
-          text: `Apri e modifica la mappa "${mapTitle}":`,
+          text: Apri e modifica la mappa "${mapTitle}":,
           url: shareUrl
         });
         return;
@@ -915,19 +1275,19 @@
     if (!q) return;
     $('searchResults').innerHTML = '<div class="search-item">Ricerca...</div>';
     try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`);
+      const res = await fetch(https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)});
       const items = await res.json();
       if (!items.length) {
         $('searchResults').innerHTML = '<div class="search-item">Nessun risultato trovato</div>';
         return;
       }
       $('searchResults').innerHTML = items.map((it, i) =>
-        `<div class="search-item" data-idx="${i}">${escapeHtml(it.display_name)}</div>`
+        <div class="search-item" data-idx="${i}">${escapeHtml(it.display_name)}</div>
       ).join('');
       $('searchResults').querySelectorAll('.search-item').forEach(el => {
         el.onclick = () => {
           const it = items[Number(el.dataset.idx)];
-          map.setView([parseFloat(it.lat), parseFloat(it.lon)], 15);
+          map.setView([parseFloat(it.lat), parseFloat(it.lon)], 17);
           $('searchBox').classList.remove('open');
         };
       });
@@ -943,7 +1303,7 @@
     if (!navigator.geolocation) { showToast('GPS non disponibile'); return; }
     showToast('Ricerca posizione...');
     navigator.geolocation.getCurrentPosition(
-      (pos) => map.setView([pos.coords.latitude, pos.coords.longitude], 16),
+      (pos) => map.setView([pos.coords.latitude, pos.coords.longitude], 17),
       () => showToast('Permesso posizione negato o non disponibile'),
       { enableHighAccuracy: true, timeout: 10000 }
     );
