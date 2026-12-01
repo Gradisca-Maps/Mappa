@@ -572,14 +572,14 @@
     if (iconKey === 'label') {
       return L.divIcon({
         className: 'map-text-badge',
-        html: <div class="text-sign" style="--sign-color:${escapeHtml(color || '#0f172a')}">${escapeHtml(title || 'Scritta')}</div>,
+        html: `<div class="text-sign" style="--sign-color:${escapeHtml(color || '#0f172a')}">${escapeHtml(title || 'Scritta')}</div>`,
         iconSize: [0, 0],
         iconAnchor: [0, 0]
       });
     }
     const emoji = (ICONS[iconKey] || ICONS.pin).emoji;
     const labelHtml = (showLabels && title)
-      ? <div class="pin-label">${escapeHtml(title)}</div>
+      ? `<div class="pin-label">${escapeHtml(title)}</div>`
       : '';
     return L.divIcon({
       className: 'custom-pin',
@@ -719,14 +719,14 @@
   function updateGenCheckBadge() {
     const total = generalChecklist.length;
     const done = generalChecklist.filter(x => x.done).length;
-    $('genCheckBadge').textContent = ${done}/${total};
+    $('genCheckBadge').textContent = `${done}/${total}`;
   }
 
   function renderGeneralChecklist() {
     const total = generalChecklist.length;
     const done = generalChecklist.filter(x => x.done).length;
-    $('genCheckStats').textContent = ${done} completate su ${total};
-    $('genCheckProgress').style.width = total ? ${Math.round((done / total) * 100)}% : '0%';
+    $('genCheckStats').textContent = `${done} completate su ${total}`;
+    $('genCheckProgress').style.width = total ? `${Math.round((done / total) * 100)}%` : '0%';
     updateGenCheckBadge();
 
     const box = $('genCheckList');
@@ -744,7 +744,7 @@
 
     box.querySelectorAll('input[type="checkbox"]').forEach(cb => {
       cb.onchange = async () => {
-        generalChecklist[cb.dataset.gidx].done = cb.checked;
+        generalChecklist[Number(cb.dataset.gidx)].done = cb.checked;
         renderGeneralChecklist();
         await saveGeneralChecklist();
       };
@@ -780,6 +780,9 @@
     $('genCheckBackdrop').classList.add('open');
   };
   $('closeGenCheckModal').onclick = () => $('genCheckBackdrop').classList.remove('open');
+  $('genCheckBackdrop').onclick = (e) => {
+    if (e.target === $('genCheckBackdrop')) $('genCheckBackdrop').classList.remove('open');
+  };
   $('addGenCheckBtn').onclick = addGeneralCheckItem;
   $('newGenCheckInput').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); addGeneralCheckItem(); }
@@ -825,7 +828,7 @@
 
   function renderDrawColorPicker() {
     $('drawColorPicker').innerHTML = COLORS.map(c =>
-      <div class="color-dot ${c === drawColor ? 'selected' : ''}" style="background:${c};width:24px;height:24px;" data-color="${c}"></div>
+      `<div class="color-dot ${c === drawColor ? 'selected' : ''}" style="background:${c};width:24px;height:24px;" data-color="${c}"></div>`
     ).join('');
     $('drawColorPicker').querySelectorAll('.color-dot').forEach(el => {
       el.onclick = () => {
@@ -842,10 +845,10 @@
     const minPts = isLine ? 2 : 3;
     if (isLine) {
       const len = calcLineMeters(drawPoints);
-      $('modeText').textContent = 🛣️ Tocca la strada (${drawPoints.length} punti • ${len} m);
+      $('modeText').textContent = `🛣️ Tocca la strada (${drawPoints.length} punti • ${len} m)`;
     } else {
       const area = calcPolygonAreaM2(drawPoints);
-      $('modeText').textContent = 🅿️ Tocca i bordi dell'area (${drawPoints.length} punti${area ? ' • ' + area + ' m²' : ''});
+      $('modeText').textContent = `🅿️ Tocca i bordi dell'area (${drawPoints.length} punti${area ? ' • ' + area + ' m²' : ''})`;
     }
     $('finishDrawBtn').disabled = drawPoints.length < minPts;
     $('undoPointBtn').disabled = drawPoints.length === 0;
@@ -917,7 +920,8 @@
       color: m.color || COLORS[0],
       notes: m.notes || '',
       checklist: Array.isArray(m.checklist) ? JSON.parse(JSON.stringify(m.checklist)) : [],
-      photos: Array.isArray(m.photos) ? JSON.parse(JSON.stringify(m.photos)) : []
+      photos: Array.isArray(m.photos) ? JSON.parse(JSON.stringify(m.photos)) : [],
+      photosToDelete: []
     };
     const isLabel = markerDraft.icon === 'label';
     $('markerModalHeading').textContent = isLabel
@@ -940,14 +944,14 @@
 
   function renderMarkerPickers() {
     $('mIconPicker').innerHTML = Object.entries(ICONS).map(([key, val]) =>
-      <button type="button" class="icon-chip ${markerDraft.icon === key ? 'selected' : ''}" data-icon="${key}" title="${val.label}">${val.emoji}</button>
+      `<button type="button" class="icon-chip ${markerDraft.icon === key ? 'selected' : ''}" data-icon="${key}" title="${val.label}">${val.emoji}</button>`
     ).join('');
     $('mIconPicker').querySelectorAll('.icon-chip').forEach(el => {
       el.onclick = () => { markerDraft.icon = el.dataset.icon; renderMarkerPickers(); };
     });
 
     $('mColorPicker').innerHTML = COLORS.map(c =>
-      <div class="color-dot ${markerDraft.color === c ? 'selected' : ''}" style="background:${c}" data-color="${c}"></div>
+      `<div class="color-dot ${markerDraft.color === c ? 'selected' : ''}" style="background:${c}" data-color="${c}"></div>`
     ).join('');
     $('mColorPicker').querySelectorAll('.color-dot').forEach(el => {
       el.onclick = () => { markerDraft.color = el.dataset.color; renderMarkerPickers(); };
@@ -969,7 +973,7 @@
     `).join('');
     box.querySelectorAll('input[type="checkbox"]').forEach(cb => {
       cb.onchange = () => {
-        markerDraft.checklist[cb.dataset.idx].done = cb.checked;
+        markerDraft.checklist[Number(cb.dataset.idx)].done = cb.checked;
         renderChecklist();
       };
     });
@@ -1008,13 +1012,13 @@
       };
     });
     grid.querySelectorAll('.photo-del').forEach(btn => {
-      btn.onclick = async () => {
+      btn.onclick = () => {
         const idx = Number(btn.dataset.pdel);
         const removed = markerDraft.photos.splice(idx, 1)[0];
-        renderPhotos();
         if (removed && removed.path) {
-          await db.storage.from('map-photos').remove([removed.path]);
+          markerDraft.photosToDelete.push(removed.path);
         }
+        renderPhotos();
       };
     });
   }
@@ -1048,7 +1052,7 @@
     try {
       for (const f of files) {
         const blob = await compressImage(f);
-        const path = ${currentMapId}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.jpg;
+        const path = `${currentMapId}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.jpg`;
         const { error } = await db.storage.from('map-photos').upload(path, blob, { contentType: 'image/jpeg' });
         if (error) throw error;
         const { data } = db.storage.from('map-photos').getPublicUrl(path);
@@ -1065,8 +1069,7 @@
     }
   };
 
-  $('saveMarkerBtn').onclick = async () => {
-    $('saveMarkerBtn').disabled = true;
+  async function persistMarkerDraft() {
     const defaultTitle = markerDraft.icon === 'label' ? 'Scritta' : 'Segnaposto';
     const payload = {
       map_id: currentMapId,
@@ -1085,24 +1088,54 @@
     } else {
       ({ error: err } = await db.from('markers').insert(payload));
     }
-    $('saveMarkerBtn').disabled = false;
-    if (err) { alert('Errore salvataggio: ' + err.message); return; }
-    $('markerBackdrop').classList.remove('open');
-    await loadAllData(false);
-    showToast('Salvato!');
+    if (err) throw err;
+
+    if (markerDraft.photosToDelete && markerDraft.photosToDelete.length) {
+      const { error: remErr } = await db.storage.from('map-photos').remove(markerDraft.photosToDelete);
+      if (remErr) console.warn('Errore rimozione foto storage:', remErr);
+      markerDraft.photosToDelete = [];
+    }
+  }
+
+  $('saveMarkerBtn').onclick = async () => {
+    $('saveMarkerBtn').disabled = true;
+    try {
+      await persistMarkerDraft();
+      $('markerBackdrop').classList.remove('open');
+      await loadAllData(false);
+      showToast('Salvato!');
+    } catch (err) {
+      alert('Errore salvataggio: ' + (err.message || err));
+    } finally {
+      $('saveMarkerBtn').disabled = false;
+    }
   };
 
-  $('moveMarkerBtn').onclick = () => {
+  $('moveMarkerBtn').onclick = async () => {
     if (!markerDraft.id) return;
-    const id = markerDraft.id;
-    $('markerBackdrop').classList.remove('open');
-    movingMarkerId = id;
-    setMode('move_marker');
+    $('moveMarkerBtn').disabled = true;
+    $('saveMarkerBtn').disabled = true;
+    try {
+      await persistMarkerDraft();
+      const id = markerDraft.id;
+      $('markerBackdrop').classList.remove('open');
+      await loadAllData(false);
+      movingMarkerId = id;
+      setMode('move_marker');
+    } catch (err) {
+      alert('Errore salvataggio: ' + (err.message || err));
+    } finally {
+      $('moveMarkerBtn').disabled = false;
+      $('saveMarkerBtn').disabled = false;
+    }
   };
 
   $('deleteMarkerBtn').onclick = async () => {
     if (!markerDraft.id || !confirm('Eliminare questo elemento?')) return;
-    const paths = (markerDraft.photos || []).map(p => p.path).filter(Boolean);
+    const paths = [
+      ...(markerDraft.photos || []).map(p => p.path),
+      ...(markerDraft.photosToDelete || [])
+    ].filter(Boolean);
     if (paths.length) await db.storage.from('map-photos').remove(paths);
     const { error } = await db.from('markers').delete().eq('id', markerDraft.id);
     if (error) { alert('Errore eliminazione: ' + error.message); return; }
@@ -1112,6 +1145,11 @@
   };
 
   $('closeMarkerModal').onclick = () => $('markerBackdrop').classList.remove('open');
+  $('markerBackdrop').onclick = (e) => {
+    if (e.target === $('markerBackdrop') && !$('saveMarkerBtn').disabled) {
+      $('markerBackdrop').classList.remove('open');
+    }
+  };
 
   // Zone / Line Modal
   function openZoneModal(z) {
@@ -1130,12 +1168,12 @@
 
     if (isLine) {
       const m = calcLineMeters(zoneDraft.coordinates);
-      $('zoneMetrics').textContent = 📏 Lunghezza tratto: ~${m} metri;
+      $('zoneMetrics').textContent = `📏 Lunghezza tratto: ~${m} metri`;
       $('zName').placeholder = 'Es. Via chiusa 7-19 / Senso unico...';
     } else {
       const area = calcPolygonAreaM2(zoneDraft.coordinates);
       const cars = Math.max(1, Math.floor(area / 25));
-      $('zoneMetrics').textContent = 📐 Superficie: ~${area} m² (stima parcheggio: ~${cars} auto);
+      $('zoneMetrics').textContent = `📐 Superficie: ~${area} m² (stima parcheggio: ~${cars} auto)`;
       $('zName').placeholder = 'Es. Parcheggio A / Area Bancarelle...';
     }
 
@@ -1148,7 +1186,7 @@
 
   function renderZoneColors() {
     $('zColorPicker').innerHTML = COLORS.map(c =>
-      <div class="color-dot ${zoneDraft.color === c ? 'selected' : ''}" style="background:${c}" data-color="${c}"></div>
+      `<div class="color-dot ${zoneDraft.color === c ? 'selected' : ''}" style="background:${c}" data-color="${c}"></div>`
     ).join('');
     $('zColorPicker').querySelectorAll('.color-dot').forEach(el => {
       el.onclick = () => { zoneDraft.color = el.dataset.color; renderZoneColors(); };
@@ -1188,6 +1226,11 @@
   };
 
   $('closeZoneModal').onclick = () => $('zoneBackdrop').classList.remove('open');
+  $('zoneBackdrop').onclick = (e) => {
+    if (e.target === $('zoneBackdrop') && !$('saveZoneBtn').disabled) {
+      $('zoneBackdrop').classList.remove('open');
+    }
+  };
   $('lightbox').onclick = () => $('lightbox').classList.remove('open');
 
   // Side tools & Topbar actions
@@ -1236,6 +1279,7 @@
 
   $('newMapBtn').onclick = async () => {
     if (!confirm('Vuoi creare una nuova mappa vuota? (La mappa attuale resta salvata al suo link)')) return;
+    setMode('idle');
     firstFitDone = false;
     map.setView(GRADISCA_CENTER, GRADISCA_ZOOM);
     await initMapSession(randomMapId());
@@ -1248,7 +1292,7 @@
       try {
         await navigator.share({
           title: mapTitle,
-          text: Apri e modifica la mappa "${mapTitle}":,
+          text: `Apri e modifica la mappa "${mapTitle}":`,
           url: shareUrl
         });
         return;
@@ -1275,14 +1319,15 @@
     if (!q) return;
     $('searchResults').innerHTML = '<div class="search-item">Ricerca...</div>';
     try {
-      const res = await fetch(https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)});
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const items = await res.json();
       if (!items.length) {
         $('searchResults').innerHTML = '<div class="search-item">Nessun risultato trovato</div>';
         return;
       }
       $('searchResults').innerHTML = items.map((it, i) =>
-        <div class="search-item" data-idx="${i}">${escapeHtml(it.display_name)}</div>
+        `<div class="search-item" data-idx="${i}">${escapeHtml(it.display_name)}</div>`
       ).join('');
       $('searchResults').querySelectorAll('.search-item').forEach(el => {
         el.onclick = () => {
@@ -1308,6 +1353,17 @@
       { enableHighAccuracy: true, timeout: 10000 }
     );
   };
+
+  // Keyboard Escape
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if ($('lightbox').classList.contains('open')) $('lightbox').classList.remove('open');
+    else if ($('genCheckBackdrop').classList.contains('open')) $('genCheckBackdrop').classList.remove('open');
+    else if ($('markerBackdrop').classList.contains('open') && !$('saveMarkerBtn').disabled) $('markerBackdrop').classList.remove('open');
+    else if ($('zoneBackdrop').classList.contains('open') && !$('saveZoneBtn').disabled) $('zoneBackdrop').classList.remove('open');
+    else if ($('searchBox').classList.contains('open')) $('searchBox').classList.remove('open');
+    else if (mode !== 'idle') setMode('idle');
+  });
 
   // Auto refresh when returning to tab
   document.addEventListener('visibilitychange', () => {
